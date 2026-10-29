@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 import { Apollo } from 'apollo-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import {
@@ -51,6 +51,8 @@ export class DashboardPage {
   /** Vrai tant que le back n'expose pas `adminStats` (erreur de validation GraphQL). */
   protected readonly playersNotImplemented = computed(() => {
     const error = this.playersResult()?.error;
+    // Une requête invalide revient en HTTP 400 (ServerError), une erreur de résolution en 200.
+    if (ServerError.is(error)) return error.bodyText.includes('adminStats');
     return (
       CombinedGraphQLErrors.is(error) && error.errors.some((e) => e.message.includes('adminStats'))
     );

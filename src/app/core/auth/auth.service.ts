@@ -2,24 +2,17 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import {
-  AdminMeDocument,
-  LoginDocument,
-  MeDocument,
-  type UserRole,
-} from '../graphql/generated/graphql';
+import { AdminLoginDocument, AdminMeDocument } from '../graphql/generated/graphql';
 import { TokenStorage } from './token-storage';
 
 export interface AdminUser {
   id: number;
   email: string;
-  role: UserRole | null;
 }
 
 export class LoginError extends Error {
   constructor(
-    readonly reason: 'credentials' | 'not-admin' | 'network',
+    readonly reason: 'credentials' | 'network',
     message: string,
   ) {
     super(message);
@@ -39,9 +32,12 @@ export class AuthService {
     let token: string;
     try {
       const result = await firstValueFrom(
-        this.apollo.mutate({ mutation: LoginDocument, variables: { input: { email, password } } }),
+        this.apollo.mutate({
+          mutation: AdminLoginDocument,
+          variables: { input: { email, password } },
+        }),
       );
-      token = result.data!.login.access_token;
+      token = result.data!.adminLogin.access_token;
     } catch (error) {
       throw CombinedGraphQLErrors.is(error)
         ? new LoginError('credentials', 'E-mail ou mot de passe incorrect.')
@@ -54,10 +50,6 @@ export class AuthService {
       this.logout();
       throw new LoginError('network', 'Connexion réussie mais le profil est introuvable.');
     }
-    if (environment.requireAdminRole && user.role !== 'ADMIN') {
-      this.logout();
-      throw new LoginError('not-admin', "Ce compte n'a pas les droits administrateur.");
-    }
     return user;
   }
 
@@ -66,7 +58,7 @@ export class AuthService {
     if (this.currentUser()) return true;
     if (!this.tokens.get()) return false;
     const user = await this.fetchUser();
-    if (!user || (environment.requireAdminRole && user.role !== 'ADMIN')) {
+    if (!user) {
       this.logout();
       return false;
     }
@@ -81,25 +73,14 @@ export class AuthService {
 
   private async fetchUser(): Promise<AdminUser | null> {
     try {
-      const user = environment.requireAdminRole ? await this.queryAdminMe() : await this.queryMe();
+      const { data } = await firstValueFrom(
+        this.apollo.query({ query: AdminMeDocument, fetchPolicy: 'network-only' }),
+      );
+      const user = data ? { id: data.adminMe.id, email: data.adminMe.email } : null;
       this.currentUser.set(user);
       return user;
     } catch {
       return null;
     }
-  }
-
-  private async queryMe(): Promise<AdminUser | null> {
-    const { data } = await firstValueFrom(
-      this.apollo.query({ query: MeDocument, fetchPolicy: 'network-only' }),
-    );
-    return data ? { id: data.me.id, email: data.me.email, role: null } : null;
-  }
-
-  private async queryAdminMe(): Promise<AdminUser | null> {
-    const { data } = await firstValueFrom(
-      this.apollo.query({ query: AdminMeDocument, fetchPolicy: 'network-only' }),
-    );
-    return data ? { ...data.me } : null;
   }
 }

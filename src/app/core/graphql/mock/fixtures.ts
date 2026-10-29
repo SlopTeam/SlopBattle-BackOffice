@@ -5,7 +5,6 @@ export const MOCK_ACCOUNT = {
   id: 1,
   email: 'admin@slopbattle.fr',
   password: 'admin',
-  role: 'ADMIN',
 } as const;
 
 const RARITY_COLORS = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b', '#dc2626'];

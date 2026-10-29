@@ -14,11 +14,11 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    access_token\n  }\n}\n\nquery Me {\n  me {\n    id\n    email\n  }\n}\n\nquery AdminMe {\n  me {\n    id\n    email\n    role\n  }\n}": typeof types.LoginDocument,
+    "mutation AdminLogin($input: LoginInput!) {\n  adminLogin(input: $input) {\n    access_token\n  }\n}\n\nquery AdminMe {\n  adminMe {\n    id\n    email\n  }\n}": typeof types.AdminLoginDocument,
     "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}\n\nquery DashboardPlayers {\n  adminStats {\n    playersCount\n    activePlayersCount\n  }\n}": typeof types.DashboardCardsDocument,
 };
 const documents: Documents = {
-    "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    access_token\n  }\n}\n\nquery Me {\n  me {\n    id\n    email\n  }\n}\n\nquery AdminMe {\n  me {\n    id\n    email\n    role\n  }\n}": types.LoginDocument,
+    "mutation AdminLogin($input: LoginInput!) {\n  adminLogin(input: $input) {\n    access_token\n  }\n}\n\nquery AdminMe {\n  adminMe {\n    id\n    email\n  }\n}": types.AdminLoginDocument,
     "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}\n\nquery DashboardPlayers {\n  adminStats {\n    playersCount\n    activePlayersCount\n  }\n}": types.DashboardCardsDocument,
 };
 
@@ -39,7 +39,7 @@ export function gql(source: string): unknown;
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function gql(source: "mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    access_token\n  }\n}\n\nquery Me {\n  me {\n    id\n    email\n  }\n}\n\nquery AdminMe {\n  me {\n    id\n    email\n    role\n  }\n}"): (typeof documents)["mutation Login($input: LoginInput!) {\n  login(input: $input) {\n    access_token\n  }\n}\n\nquery Me {\n  me {\n    id\n    email\n  }\n}\n\nquery AdminMe {\n  me {\n    id\n    email\n    role\n  }\n}"];
+export function gql(source: "mutation AdminLogin($input: LoginInput!) {\n  adminLogin(input: $input) {\n    access_token\n  }\n}\n\nquery AdminMe {\n  adminMe {\n    id\n    email\n  }\n}"): (typeof documents)["mutation AdminLogin($input: LoginInput!) {\n  adminLogin(input: $input) {\n    access_token\n  }\n}\n\nquery AdminMe {\n  adminMe {\n    id\n    email\n  }\n}"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -1,20 +1,12 @@
-mutation Login($input: LoginInput!) {
-  login(input: $input) {
+mutation AdminLogin($input: LoginInput!) {
+  adminLogin(input: $input) {
     access_token
   }
 }
 
-query Me {
-  me {
-    id
-    email
-  }
-}
-
 query AdminMe {
-  me {
+  adminMe {
     id
     email
-    role
   }
 }
