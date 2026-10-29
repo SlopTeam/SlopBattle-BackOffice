@@ -1,3 +1,8 @@
+type AdminModel {
+  email: String!
+  id: Int!
+}
+
 type AuthPayload {
   access_token: String!
 }
@@ -16,6 +21,11 @@ type Card {
   updatedAt: DateTime!
 }
 
+type CardCollection {
+  cards: [CollectionCard!]!
+  userId: ID!
+}
+
 type CardTypeEntity {
   createdAt: DateTime!
   id: ID!
@@ -30,6 +40,12 @@ type CategoryEntity {
   """brainrot, meme fr…"""
   name: String!
   updatedAt: DateTime!
+}
+
+type CollectionCard {
+  cardId: ID!
+  firstObtainedAt: DateTime!
+  quantity: Float!
 }
 
 input CreateCardInput {
@@ -65,6 +81,8 @@ input LoginInput {
 }
 
 type Mutation {
+  addCardsInCollection(input: UpdateUserCardsInput!): [UserCardsEntity!]!
+  adminLogin(input: LoginInput!): AuthPayload!
   createCard(input: CreateCardInput!): Card!
   createCardType(input: CreateCardTypeInput!): CardTypeEntity!
   createCategory(input: CreateCategoryInput!): CategoryEntity!
@@ -73,6 +91,7 @@ type Mutation {
   register(input: RegisterInput!): AuthPayload!
   removeCard(id: ID!): Boolean!
   removeCardType(id: ID!): Boolean!
+  removeCardsFromCollection(input: UpdateUserCardsInput!): [UserCardsEntity!]!
   removeCategory(id: ID!): Boolean!
   updateCard(id: ID!, input: UpdateCardInput!): Card!
   updateCardType(id: ID!, input: UpdateCardTypeInput!): CardTypeEntity!
@@ -89,6 +108,7 @@ type PublicUserModel {
 }
 
 type Query {
+  adminMe: AdminModel!
   card(id: ID!): Card!
   cardType(id: ID!): CardTypeEntity!
   cardTypes: [CardTypeEntity!]!
@@ -97,6 +117,7 @@ type Query {
   category(id: ID!): CategoryEntity!
   hello: String!
   me: CurrentUserModel!
+  myCardCollection: CardCollection!
   myProfile: UserProfileModel!
   user(id: Int!): PublicUserModel!
   users(limit: Int! = 20, offset: Int! = 0): [PublicUserModel!]!
@@ -124,9 +145,22 @@ input UpdateCategoryInput {
   name: String
 }
 
+input UpdateUserCardsInput {
+  cardIds: [Int!]!
+}
+
 input UpdateUserProfileInput {
   avatarUrl: String
   username: String
+}
+
+type UserCardsEntity {
+  card: Card!
+  createdAt: DateTime!
+  firstObtainedAt: DateTime!
+  id: ID!
+  quantity: Int!
+  updatedAt: DateTime!
 }
 
 type UserProfileModel {

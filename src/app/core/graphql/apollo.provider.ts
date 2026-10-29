@@ -29,7 +29,7 @@ export function provideGraphql(): Provider {
         (CombinedGraphQLErrors.is(error) &&
           error.errors.some((e) => e.extensions?.['code'] === 'UNAUTHENTICATED'));
       // Le login gère lui-même ses erreurs (mauvais mot de passe = UNAUTHENTICATED aussi).
-      if (isUnauthenticated && operation.operationName !== 'Login') {
+      if (isUnauthenticated && operation.operationName !== 'AdminLogin') {
         tokens.clear();
         void router.navigate(['/login'], { queryParams: { expired: 1 } });
       }

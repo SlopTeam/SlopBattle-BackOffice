@@ -14,19 +14,18 @@ function mockToken(): string {
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: MOCK_ACCOUNT.id, exp })}.mock`;
 }
 
-const me = { id: MOCK_ACCOUNT.id, email: MOCK_ACCOUNT.email, role: MOCK_ACCOUNT.role };
+const adminMe = { id: MOCK_ACCOUNT.id, email: MOCK_ACCOUNT.email };
 
 /** Réponses par nom d'opération. Ajoute une entrée ici quand une nouvelle requête apparaît. */
 const RESOLVERS: Record<string, Resolver> = {
-  Login: (variables) => {
+  AdminLogin: (variables) => {
     const { email, password } = variables['input'] as { email: string; password: string };
     if (email.toLowerCase() !== MOCK_ACCOUNT.email || password !== MOCK_ACCOUNT.password) {
       throw new MockError('Identifiants invalides');
     }
-    return { login: { access_token: mockToken() } };
+    return { adminLogin: { access_token: mockToken() } };
   },
-  Me: () => ({ me }),
-  AdminMe: () => ({ me }),
+  AdminMe: () => ({ adminMe }),
   DashboardCards: () => ({ cards: MOCK_CARDS }),
   DashboardPlayers: () => ({ adminStats: MOCK_ADMIN_STATS }),
 };
