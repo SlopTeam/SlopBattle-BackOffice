@@ -9,17 +9,13 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: string; output: string; }
 };
 
-/** Chiffres clés du tableau de bord. Requête réservée aux admins. */
-export type AdminStats = {
-  __typename?: 'AdminStats';
-  /** Joueurs ayant eu une activité (connexion, ouverture de booster…) sur les 7 derniers jours. */
-  activePlayersCount: Scalars['Int']['output'];
-  /** Nombre total de comptes joueurs créés. */
-  playersCount: Scalars['Int']['output'];
+export type AdminModel = {
+  __typename?: 'AdminModel';
+  email: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
 };
 
 export type AuthPayload = {
@@ -41,6 +37,12 @@ export type Card = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+export type CardCollection = {
+  __typename?: 'CardCollection';
+  cards: Array<CollectionCard>;
+  userId: Scalars['ID']['output'];
+};
+
 export type CardTypeEntity = {
   __typename?: 'CardTypeEntity';
   createdAt: Scalars['DateTime']['output'];
@@ -56,6 +58,13 @@ export type CategoryEntity = {
   /** brainrot, meme fr… */
   name: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
+};
+
+export type CollectionCard = {
+  __typename?: 'CollectionCard';
+  cardId: Scalars['ID']['output'];
+  firstObtainedAt: Scalars['DateTime']['output'];
+  quantity: Scalars['Float']['output'];
 };
 
 export type CreateCardInput = {
@@ -79,8 +88,6 @@ export type CurrentUserModel = {
   __typename?: 'CurrentUserModel';
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
-  /** Rôle du compte. Seuls les ADMIN ont accès au back-office. */
-  role: UserRole;
 };
 
 export type LoginInput = {
@@ -90,6 +97,8 @@ export type LoginInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  addCardsInCollection: Array<UserCardsEntity>;
+  adminLogin: AuthPayload;
   createCard: Card;
   createCardType: CardTypeEntity;
   createCategory: CategoryEntity;
@@ -98,11 +107,22 @@ export type Mutation = {
   register: AuthPayload;
   removeCard: Scalars['Boolean']['output'];
   removeCardType: Scalars['Boolean']['output'];
+  removeCardsFromCollection: Array<UserCardsEntity>;
   removeCategory: Scalars['Boolean']['output'];
   updateCard: Card;
   updateCardType: CardTypeEntity;
   updateCategory: CategoryEntity;
   updateMyProfile: UserProfileModel;
+};
+
+
+export type MutationAddCardsInCollectionArgs = {
+  input: UpdateUserCardsInput;
+};
+
+
+export type MutationAdminLoginArgs = {
+  input: LoginInput;
 };
 
 
@@ -138,6 +158,11 @@ export type MutationRemoveCardArgs = {
 
 export type MutationRemoveCardTypeArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveCardsFromCollectionArgs = {
+  input: UpdateUserCardsInput;
 };
 
 
@@ -179,7 +204,7 @@ export type PublicUserModel = {
 
 export type Query = {
   __typename?: 'Query';
-  adminStats: AdminStats;
+  adminMe: AdminModel;
   card: Card;
   cardType: CardTypeEntity;
   cardTypes: Array<CardTypeEntity>;
@@ -187,6 +212,7 @@ export type Query = {
   categories: Array<CategoryEntity>;
   category: CategoryEntity;
   me: CurrentUserModel;
+  myCardCollection: CardCollection;
   myProfile: UserProfileModel;
   user: PublicUserModel;
   users: Array<PublicUserModel>;
@@ -240,9 +266,23 @@ export type UpdateCategoryInput = {
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateUserCardsInput = {
+  cardIds: Array<Scalars['Int']['input']>;
+};
+
 export type UpdateUserProfileInput = {
   avatarUrl?: InputMaybe<Scalars['String']['input']>;
   username?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UserCardsEntity = {
+  __typename?: 'UserCardsEntity';
+  card: Card;
+  createdAt: Scalars['DateTime']['output'];
+  firstObtainedAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  quantity: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
 };
 
 export type UserProfileModel = {
@@ -254,7 +294,3 @@ export type UserProfileModel = {
   id: Scalars['Int']['output'];
   username?: Maybe<Scalars['String']['output']>;
 };
-
-export type UserRole =
-  | 'ADMIN'
-  | 'PLAYER';

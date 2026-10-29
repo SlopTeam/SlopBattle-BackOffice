@@ -1,11 +1,10 @@
-import type { DashboardCardsQuery } from '../generated/graphql';
+import type { CardItemFragment } from '../generated/graphql';
 
 /** Compte du mode mock (environment.mockApi). */
 export const MOCK_ACCOUNT = {
   id: 1,
   email: 'admin@slopbattle.fr',
   password: 'admin',
-  role: 'ADMIN',
 } as const;
 
 const RARITY_COLORS = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b', '#dc2626'];
@@ -31,19 +30,30 @@ const CARDS: [title: string, rarityId: number][] = [
   ['La Vaca Saturno Saturnita', 6],
 ];
 
-export const MOCK_CARDS: DashboardCardsQuery['cards'] = CARDS.map(([title, rarityId], i) => ({
-  id: String(i + 1),
-  title,
-  imageUrl: placeholder(rarityId),
-  rarityId,
-  createdAt: new Date(Date.UTC(2026, 9, 10 + i)).toISOString(),
-  categories:
-    i % 3 === 0
-      ? [
-          { id: '1', name: 'Brainrot' },
-          { id: '2', name: 'Meme FR' },
-        ]
-      : [{ id: '1', name: 'Brainrot' }],
-}));
+export const MOCK_CATEGORIES = [
+  { id: '1', name: 'Brainrot' },
+  { id: '2', name: 'Meme FR' },
+  { id: '3', name: 'Animaux' },
+];
 
-export const MOCK_ADMIN_STATS = { playersCount: 1284, activePlayersCount: 342 };
+export const MOCK_TYPES = [
+  { id: '1', name: 'Attaque' },
+  { id: '2', name: 'Défense' },
+  { id: '3', name: 'Soutien' },
+];
+
+/** Cartes de départ. Le mock les copie dans un store modifiable par les mutations. */
+export const MOCK_CARDS: CardItemFragment[] = CARDS.map(([title, rarityId], i) => {
+  const createdAt = new Date(Date.UTC(2026, 9, 10 + i)).toISOString();
+  return {
+    id: String(i + 1),
+    title,
+    description: i % 2 === 0 ? `${title}, star incontestée du brainrot italien.` : null,
+    imageUrl: placeholder(rarityId),
+    rarityId,
+    createdAt,
+    updatedAt: createdAt,
+    categories: i % 3 === 0 ? MOCK_CATEGORIES.slice(0, 2) : MOCK_CATEGORIES.slice(0, 1),
+    types: [MOCK_TYPES[i % MOCK_TYPES.length]],
+  };
+});

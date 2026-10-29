@@ -9,13 +9,6 @@
   </button>
 </header>
 
-@if (cardsError()) {
-  <p class="notice" role="alert">
-    <app-icon name="alert" [size]="18" />
-    Impossible de charger les cartes : {{ cardsError()!.message }}
-  </p>
-}
-
 <section class="tiles" aria-label="Chiffres clés">
   <app-stat-tile
     label="Cartes en jeu"
@@ -29,23 +22,17 @@
     label="Joueurs actifs"
     icon="activity"
     accent="uncommon"
-    [value]="players()?.activePlayersCount ?? null"
-    [loading]="playersLoading()"
+    [value]="null"
     hint="Sur les 7 derniers jours"
-    [unavailableHint]="
-      playersNotImplemented() ? 'En attente de adminStats côté API' : 'Donnée indisponible'
-    "
+    unavailableHint="Pas encore exposé par l'API"
   />
   <app-stat-tile
     label="Joueurs inscrits"
     icon="users"
     accent="rare"
-    [value]="players()?.playersCount ?? null"
-    [loading]="playersLoading()"
+    [value]="null"
     hint="Comptes créés depuis le lancement"
-    [unavailableHint]="
-      playersNotImplemented() ? 'En attente de adminStats côté API' : 'Donnée indisponible'
-    "
+    unavailableHint="Pas encore exposé par l'API"
   />
 </section>
 
