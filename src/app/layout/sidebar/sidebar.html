@@ -1,0 +1,46 @@
+<a class="brand" routerLink="/" (click)="navigate.emit()">
+  <span class="brand__logo"><app-icon name="logo" [size]="18" /></span>
+  <span class="brand__text">
+    <strong>Slop Battle</strong>
+    <span>Back-office</span>
+  </span>
+  @if (mockApi) {
+    <span class="brand__mock" title="Données factices, l'API n'est pas appelée">mock</span>
+  }
+</a>
+
+<nav class="nav" aria-label="Navigation du back-office">
+  @for (section of nav; track $index) {
+    @if (section.title) {
+      <p class="nav__title" [id]="'nav-' + $index">{{ section.title }}</p>
+    }
+    <ul [attr.aria-labelledby]="section.title ? 'nav-' + $index : null">
+      @for (item of section.items; track item.path) {
+        <li>
+          <a
+            class="nav__link"
+            [routerLink]="item.path"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            ariaCurrentWhenActive="page"
+            (click)="navigate.emit()"
+          >
+            <app-icon [name]="item.icon" [size]="18" />
+            <span>{{ item.label }}</span>
+            @if (item.soon) {
+              <span class="nav__soon">bientôt</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</nav>
+
+<div class="account">
+  <span class="account__avatar" aria-hidden="true">{{ initial() }}</span>
+  <span class="account__email" [title]="email()">{{ email() }}</span>
+  <button type="button" class="account__logout" (click)="logout()" aria-label="Se déconnecter">
+    <app-icon name="logout" [size]="18" />
+  </button>
+</div>

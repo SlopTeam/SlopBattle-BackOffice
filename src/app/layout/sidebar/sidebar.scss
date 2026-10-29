@@ -1,0 +1,171 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px 12px;
+  background: var(--color-ink-900);
+  color: var(--color-ink-200);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 20px;
+  color: var(--color-white);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+
+  &__logo {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--color-brand-strong);
+    color: var(--color-white);
+  }
+
+  &__mock {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+
+    strong {
+      font-size: 15px;
+    }
+
+    span {
+      font-size: 12px;
+      color: var(--color-ink-300);
+    }
+  }
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+
+  ul {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__title {
+    padding: 16px 12px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-300);
+  }
+
+  &__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    color: var(--color-ink-200);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--color-ink-800);
+      color: var(--color-white);
+    }
+
+    &.is-active {
+      background: var(--color-ink-700);
+      color: var(--color-white);
+
+      // Liseré rouge façon bordure de carte
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 8px;
+        bottom: 8px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--color-brand);
+      }
+    }
+  }
+
+  &__soon {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-ink-800);
+    color: var(--color-ink-300);
+    font-size: 11px;
+  }
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 4px;
+  border-top: 1px solid var(--color-ink-700);
+
+  &__avatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--color-ink-700);
+    color: var(--color-white);
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  &__email {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  &__logout {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink-300);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-ink-800);
+      color: var(--color-white);
+    }
+  }
+}
+
+// En mobile, la barre du haut affiche déjà la marque
+@media (max-width: 900px) {
+  .brand {
+    display: none;
+  }
+}

@@ -1,0 +1,112 @@
+<header class="page-head">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="subtitle">Bonjour {{ user()?.email }}, voici l'état du jeu.</p>
+  </div>
+  <button type="button" class="btn btn--secondary" (click)="refresh()">
+    <app-icon name="refresh" [size]="16" />
+    Actualiser
+  </button>
+</header>
+
+@if (cardsError()) {
+  <p class="notice" role="alert">
+    <app-icon name="alert" [size]="18" />
+    Impossible de charger les cartes : {{ cardsError()!.message }}
+  </p>
+}
+
+<section class="tiles" aria-label="Chiffres clés">
+  <app-stat-tile
+    label="Cartes en jeu"
+    icon="cards"
+    accent="epic"
+    [value]="cardsCount()"
+    [loading]="cardsLoading()"
+    hint="Toutes raretés confondues"
+  />
+  <app-stat-tile
+    label="Joueurs actifs"
+    icon="activity"
+    accent="uncommon"
+    [value]="players()?.activePlayersCount ?? null"
+    [loading]="playersLoading()"
+    hint="Sur les 7 derniers jours"
+    [unavailableHint]="
+      playersNotImplemented() ? 'En attente de adminStats côté API' : 'Donnée indisponible'
+    "
+  />
+  <app-stat-tile
+    label="Joueurs inscrits"
+    icon="users"
+    accent="rare"
+    [value]="players()?.playersCount ?? null"
+    [loading]="playersLoading()"
+    hint="Comptes créés depuis le lancement"
+    [unavailableHint]="
+      playersNotImplemented() ? 'En attente de adminStats côté API' : 'Donnée indisponible'
+    "
+  />
+</section>
+
+<div class="grid">
+  <section class="panel" aria-labelledby="rarity-title">
+    <h2 id="rarity-title">Cartes par rareté</h2>
+    <ul class="rarities">
+      @for (rarity of byRarity(); track rarity.code) {
+        <li [attr.data-rarity]="rarity.code">
+          <span class="rarity-badge">{{ rarity.label }}</span>
+          <span class="rarities__bar" aria-hidden="true">
+            <span [style.width.%]="cardsCount() ? (rarity.count / cardsCount()!) * 100 : 0"></span>
+          </span>
+          <strong>{{ rarity.count }}</strong>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="recent-title">
+    <h2 id="recent-title">Dernières cartes ajoutées</h2>
+    @if (recentCards().length) {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Carte</th>
+            <th scope="col">Rareté</th>
+            <th scope="col">Ajoutée le</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (card of recentCards(); track card.id) {
+            <tr>
+              <td>
+                <span class="card-cell">
+                  <img [src]="card.imageUrl" alt="" width="32" height="44" loading="lazy" />
+                  <span>
+                    <strong>{{ card.title }}</strong>
+                    @if (card.categories.length) {
+                      <small
+                        >{{ card.categories[0].name
+                        }}{{
+                          card.categories.length > 1 ? ' +' + (card.categories.length - 1) : ''
+                        }}</small
+                      >
+                    }
+                  </span>
+                </span>
+              </td>
+              <td>
+                <span class="rarity-badge" [attr.data-rarity]="card.rarity?.code">
+                  {{ card.rarity?.label ?? 'Rareté ' + card.rarityId }}
+                </span>
+              </td>
+              <td>{{ card.createdAt | date: 'd MMM y' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (!cardsLoading()) {
+      <p class="empty">Aucune carte pour l'instant.</p>
+    }
+  </section>
+</div>

@@ -1,0 +1,20 @@
+query DashboardCards {
+  cards {
+    id
+    title
+    imageUrl
+    rarityId
+    createdAt
+    categories {
+      id
+      name
+    }
+  }
+}
+
+query DashboardPlayers {
+  adminStats {
+    playersCount
+    activePlayersCount
+  }
+}

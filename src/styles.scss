@@ -1,0 +1,240 @@
+// SlopBattle back-office : mêmes fondations que le front joueur (Inter, rouge Slop,
+// couleurs de rareté) avec un ton plus sobre d'outil interne.
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font-family-base: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  // Marque. Le #ff0505 du front n'est pas assez contrasté pour du texte : on le garde en décor
+  // et on utilise une variante plus sombre pour les boutons et liens (AA sur blanc).
+  --color-brand: #ff0505;
+  --color-brand-strong: #c80000;
+  --color-brand-stronger: #a30000;
+  --color-brand-soft: #fff1f1;
+
+  // Encre (sidebar, page de login)
+  --color-ink-950: #0b0d12;
+  --color-ink-900: #12151c;
+  --color-ink-800: #1b1f29;
+  --color-ink-700: #2a2f3b;
+  --color-ink-300: #a3a9b6;
+  --color-ink-200: #cfd3dc;
+
+  // Gris (repris du front)
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-900: #111827;
+  --color-white: #ffffff;
+
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-danger-text: #b91c1c;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-warning-text: #92400e;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-card: 18px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(17 24 39 / 0.06);
+  --shadow-md: 0 4px 16px rgb(17 24 39 / 0.08);
+  --focus-ring: 0 0 0 3px rgb(200 0 0 / 0.35);
+
+  --sidebar-width: 248px;
+}
+
+// Couleurs de rareté (collection Figma « Rareté » du front)
+[data-rarity='common'] {
+  --rarity: #9ca3af;
+  --rarity-bg: #f3f4f6;
+  --rarity-text: #4b5563;
+}
+[data-rarity='uncommon'] {
+  --rarity: #22c55e;
+  --rarity-bg: #dcfce7;
+  --rarity-text: #15803d;
+}
+[data-rarity='rare'] {
+  --rarity: #3b82f6;
+  --rarity-bg: #dbeafe;
+  --rarity-text: #1d4ed8;
+}
+[data-rarity='epic'] {
+  --rarity: #a855f7;
+  --rarity-bg: #f3e8ff;
+  --rarity-text: #7e22ce;
+}
+[data-rarity='legendary'] {
+  --rarity: #f59e0b;
+  --rarity-bg: #fef3c7;
+  --rarity-text: #b45309;
+}
+[data-rarity='goat'] {
+  --rarity: #dc2626;
+  --rarity-bg: #fee2e2;
+  --rarity-text: #b91c1c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-gray-900);
+  background: var(--color-gray-50);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-brand-strong);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Boutons partagés
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.btn--primary {
+  background: var(--color-brand-strong);
+  color: var(--color-white);
+
+  &:hover:not(:disabled) {
+    background: var(--color-brand-stronger);
+  }
+}
+
+.btn--secondary {
+  background: var(--color-white);
+  border-color: var(--color-gray-200);
+  color: var(--color-gray-700);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-gray-300);
+    background: var(--color-gray-100);
+  }
+}
+
+.btn--block {
+  width: 100%;
+  height: 44px;
+}
+
+// Badge de rareté (même forme que RarityBadge.vue côté front)
+.rarity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--rarity-bg, var(--color-gray-100));
+  color: var(--rarity-text, var(--color-gray-600));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    transform: rotate(45deg);
+    background: var(--rarity, var(--color-gray-400));
+  }
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

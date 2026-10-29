@@ -1,0 +1,39 @@
+import type { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth/auth.guards';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Connexion · Slop Battle BO',
+    canMatch: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.LoginPage),
+  },
+  {
+    path: '',
+    canMatch: [authGuard],
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
+    children: [
+      {
+        path: '',
+        title: 'Tableau de bord · Slop Battle BO',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.DashboardPage),
+      },
+      // Sections prévues : la sidebar y mène déjà, la page indique que c'est à venir.
+      ...[
+        { path: 'cards', label: 'Cartes' },
+        { path: 'boosters', label: 'Boosters' },
+        { path: 'categories', label: 'Catégories' },
+        { path: 'types', label: 'Types' },
+        { path: 'rarities', label: 'Raretés' },
+        { path: 'players', label: 'Joueurs' },
+      ].map(({ path, label }) => ({
+        path,
+        title: `${label} · Slop Battle BO`,
+        data: { label },
+        loadComponent: () =>
+          import('./features/coming-soon/coming-soon').then((m) => m.ComingSoonPage),
+      })),
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

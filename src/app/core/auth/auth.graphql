@@ -1,0 +1,20 @@
+mutation Login($input: LoginInput!) {
+  login(input: $input) {
+    access_token
+  }
+}
+
+query Me {
+  me {
+    id
+    email
+  }
+}
+
+query AdminMe {
+  me {
+    id
+    email
+    role
+  }
+}

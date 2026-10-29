@@ -1,0 +1,31 @@
+<a class="skip-link" href="#main">Aller au contenu</a>
+
+<header class="topbar">
+  <button
+    type="button"
+    class="topbar__toggle"
+    aria-controls="sidebar"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
+    <span class="visually-hidden">Menu</span>
+  </button>
+  <strong>Slop Battle</strong>
+  <span class="topbar__tag">Back-office</span>
+</header>
+
+<app-sidebar
+  id="sidebar"
+  class="sidebar"
+  [class.is-open]="menuOpen()"
+  (navigate)="menuOpen.set(false)"
+/>
+
+@if (menuOpen()) {
+  <div class="backdrop" aria-hidden="true" (click)="menuOpen.set(false)"></div>
+}
+
+<main id="main" class="content" tabindex="-1">
+  <router-outlet />
+</main>

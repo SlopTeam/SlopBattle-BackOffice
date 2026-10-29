@@ -1,0 +1,139 @@
+type AuthPayload {
+  access_token: String!
+}
+
+type Card {
+  categories: [CategoryEntity!]!
+  createdAt: DateTime!
+  description: String
+  id: ID!
+
+  """CDN link"""
+  imageUrl: String!
+  rarityId: Int!
+  title: String!
+  types: [CardTypeEntity!]!
+  updatedAt: DateTime!
+}
+
+type CardTypeEntity {
+  createdAt: DateTime!
+  id: ID!
+  name: String!
+  updatedAt: DateTime!
+}
+
+type CategoryEntity {
+  createdAt: DateTime!
+  id: ID!
+
+  """brainrot, meme fr…"""
+  name: String!
+  updatedAt: DateTime!
+}
+
+input CreateCardInput {
+  categoryIds: [Int!]
+  description: String
+  imageUrl: String!
+  rarityId: Int!
+  title: String!
+  typeIds: [Int!]
+}
+
+input CreateCardTypeInput {
+  name: String!
+}
+
+input CreateCategoryInput {
+  name: String!
+}
+
+type CurrentUserModel {
+  email: String!
+  id: Int!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  createCard(input: CreateCardInput!): Card!
+  createCardType(input: CreateCardTypeInput!): CardTypeEntity!
+  createCategory(input: CreateCategoryInput!): CategoryEntity!
+  deleteMyAccount: Boolean!
+  login(input: LoginInput!): AuthPayload!
+  register(input: RegisterInput!): AuthPayload!
+  removeCard(id: ID!): Boolean!
+  removeCardType(id: ID!): Boolean!
+  removeCategory(id: ID!): Boolean!
+  updateCard(id: ID!, input: UpdateCardInput!): Card!
+  updateCardType(id: ID!, input: UpdateCardTypeInput!): CardTypeEntity!
+  updateCategory(id: ID!, input: UpdateCategoryInput!): CategoryEntity!
+  updateMyProfile(input: UpdateUserProfileInput!): UserProfileModel!
+}
+
+type PublicUserModel {
+  avatarUrl: String
+  coins: Int!
+  createdAt: DateTime!
+  id: Int!
+  username: String
+}
+
+type Query {
+  card(id: ID!): Card!
+  cardType(id: ID!): CardTypeEntity!
+  cardTypes: [CardTypeEntity!]!
+  cards: [Card!]!
+  categories: [CategoryEntity!]!
+  category(id: ID!): CategoryEntity!
+  hello: String!
+  me: CurrentUserModel!
+  myProfile: UserProfileModel!
+  user(id: Int!): PublicUserModel!
+  users(limit: Int! = 20, offset: Int! = 0): [PublicUserModel!]!
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+}
+
+input UpdateCardInput {
+  categoryIds: [Int!]
+  description: String
+  imageUrl: String
+  rarityId: Int
+  title: String
+  typeIds: [Int!]
+}
+
+input UpdateCardTypeInput {
+  name: String
+}
+
+input UpdateCategoryInput {
+  name: String
+}
+
+input UpdateUserProfileInput {
+  avatarUrl: String
+  username: String
+}
+
+type UserProfileModel {
+  avatarUrl: String
+  coins: Int!
+  createdAt: DateTime!
+  email: String!
+  id: Int!
+  username: String
+}

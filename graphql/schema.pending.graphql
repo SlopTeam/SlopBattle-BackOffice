@@ -1,0 +1,26 @@
+# Ce que le back-office attend de l'API et qui n'existe pas encore côté back.
+# Ce fichier est fusionné au schéma réel par le codegen. Quand le back expose
+# un de ces champs, supprime-le ici (sinon le codegen signale un doublon).
+
+enum UserRole {
+  PLAYER
+  ADMIN
+}
+
+extend type CurrentUserModel {
+  """Rôle du compte. Seuls les ADMIN ont accès au back-office."""
+  role: UserRole!
+}
+
+"""Chiffres clés du tableau de bord. Requête réservée aux admins."""
+type AdminStats {
+  """Nombre total de comptes joueurs créés."""
+  playersCount: Int!
+
+  """Joueurs ayant eu une activité (connexion, ouverture de booster…) sur les 7 derniers jours."""
+  activePlayersCount: Int!
+}
+
+extend type Query {
+  adminStats: AdminStats!
+}
