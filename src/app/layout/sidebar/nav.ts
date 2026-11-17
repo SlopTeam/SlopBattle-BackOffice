@@ -18,7 +18,7 @@ export const NAV: NavSection[] = [
   {
     title: 'Contenu du jeu',
     items: [
-      { label: 'Cartes', path: '/cards', icon: 'cards', soon: true },
+      { label: 'Cartes', path: '/cards', icon: 'cards' },
       { label: 'Boosters', path: '/boosters', icon: 'booster', soon: true },
       { label: 'Catégories', path: '/categories', icon: 'tag', soon: true },
       { label: 'Types', path: '/types', icon: 'shapes', soon: true },

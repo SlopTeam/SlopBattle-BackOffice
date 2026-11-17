@@ -9,7 +9,6 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: string; output: string; }
 };
 
@@ -17,15 +16,6 @@ export type AdminModel = {
   __typename?: 'AdminModel';
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
-};
-
-/** Chiffres clés du tableau de bord. Requête réservée aux admins. */
-export type AdminStats = {
-  __typename?: 'AdminStats';
-  /** Joueurs ayant eu une activité (connexion, ouverture de booster…) sur les 7 derniers jours. */
-  activePlayersCount: Scalars['Int']['output'];
-  /** Nombre total de comptes joueurs créés. */
-  playersCount: Scalars['Int']['output'];
 };
 
 export type AuthPayload = {
@@ -215,14 +205,12 @@ export type PublicUserModel = {
 export type Query = {
   __typename?: 'Query';
   adminMe: AdminModel;
-  adminStats: AdminStats;
   card: Card;
   cardType: CardTypeEntity;
   cardTypes: Array<CardTypeEntity>;
   cards: Array<Card>;
   categories: Array<CategoryEntity>;
   category: CategoryEntity;
-  hello: Scalars['String']['output'];
   me: CurrentUserModel;
   myCardCollection: CardCollection;
   myProfile: UserProfileModel;

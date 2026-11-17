@@ -1,0 +1,54 @@
+<div class="toast">
+  <span class="toast__icon"><app-icon [name]="icon()" [size]="20" /></span>
+
+  <div class="toast__body">
+    <p class="toast__title">
+      {{ notification().title }}
+      @if (notification().count > 1) {
+        <span class="toast__count" aria-label="{{ notification().count }} fois"
+          >×{{ notification().count }}</span
+        >
+      }
+    </p>
+
+    @if (notification().message) {
+      <p class="toast__message">{{ expanded() ? notification().message : shortMessage() }}</p>
+    }
+
+    @if (expandable()) {
+      <div class="toast__more" [class.is-open]="expanded()" [id]="detailsId()">
+        <div class="toast__more-inner">
+          @if (notification().details) {
+            <pre>{{ notification().details }}</pre>
+          }
+        </div>
+      </div>
+      <button
+        type="button"
+        class="toast__toggle"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="detailsId()"
+        (click)="toggle()"
+      >
+        {{ expanded() ? 'Masquer les détails' : 'Voir les détails' }}
+        <app-icon name="chevronDown" [size]="14" />
+      </button>
+    }
+  </div>
+
+  <button
+    type="button"
+    class="toast__close"
+    aria-label="Fermer la notification"
+    (click)="dismiss.emit()"
+  >
+    <app-icon name="close" [size]="16" />
+  </button>
+
+  @if (notification().duration > 0) {
+    <!-- Recréée à chaque répétition pour relancer la barre -->
+    @for (key of [notification().count]; track key) {
+      <span class="toast__progress" aria-hidden="true"></span>
+    }
+  }
+</div>

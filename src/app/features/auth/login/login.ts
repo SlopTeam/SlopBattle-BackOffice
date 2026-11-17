@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, LoginError } from '../../../core/auth/auth.service';
+import { NotificationService } from '../../../core/notifications/notification.service';
 import { environment } from '../../../../environments/environment';
 import { Icon } from '../../../shared/icon/icon';
 
@@ -15,6 +16,7 @@ import { Icon } from '../../../shared/icon/icon';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationService);
 
   /** Query params (withComponentInputBinding) */
   readonly redirect = input<string>();
@@ -39,7 +41,8 @@ export class LoginPage {
     this.error.set(null);
     const { email, password } = this.form.getRawValue();
     try {
-      await this.auth.login(email.trim(), password);
+      const admin = await this.auth.login(email.trim(), password);
+      this.notifications.success('Connexion réussie', `Bienvenue ${admin.email}.`);
       // N'accepte qu'un chemin interne, pour ne pas servir de redirection ouverte.
       const target =
         this.redirect()?.startsWith('/') && !this.redirect()?.startsWith('//')

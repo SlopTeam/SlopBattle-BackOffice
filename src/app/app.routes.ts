@@ -18,9 +18,13 @@ export const routes: Routes = [
         title: 'Tableau de bord · Slop Battle BO',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.DashboardPage),
       },
+      {
+        path: 'cards',
+        title: 'Cartes · Slop Battle BO',
+        loadComponent: () => import('./features/cards/cards').then((m) => m.CardsPage),
+      },
       // Sections prévues : la sidebar y mène déjà, la page indique que c'est à venir.
       ...[
-        { path: 'cards', label: 'Cartes' },
         { path: 'boosters', label: 'Boosters' },
         { path: 'categories', label: 'Catégories' },
         { path: 'types', label: 'Types' },

@@ -1,6 +1,7 @@
 import { ApolloLink } from '@apollo/client';
 import { Observable } from 'rxjs';
-import { MOCK_ACCOUNT, MOCK_ADMIN_STATS, MOCK_CARDS } from './fixtures';
+import type { CardItemFragment, CreateCardInput, UpdateCardInput } from '../generated/graphql';
+import { MOCK_ACCOUNT, MOCK_CARDS, MOCK_CATEGORIES, MOCK_TYPES } from './fixtures';
 
 type Resolver = (variables: Record<string, unknown>) => Record<string, unknown>;
 
@@ -16,6 +17,43 @@ function mockToken(): string {
 
 const adminMe = { id: MOCK_ACCOUNT.id, email: MOCK_ACCOUNT.email };
 
+/** Store en mémoire : les mutations le modifient jusqu'au rechargement de la page. */
+let cards: CardItemFragment[] = structuredClone(MOCK_CARDS);
+let nextCardId = cards.length + 1;
+
+function findCard(id: unknown): CardItemFragment {
+  const card = cards.find((c) => c.id === String(id));
+  if (!card) throw new MockError(`Carte ${id} introuvable`);
+  return card;
+}
+
+function pick<T extends { id: string }>(source: T[], ids: number[] | null | undefined): T[] {
+  return source.filter((item) => ids?.includes(Number(item.id)));
+}
+
+/** Le cache Apollo a besoin de __typename pour résoudre les fragments (l'API le renvoie). */
+const typed = <T extends object>(__typename: string, value: T) => ({ __typename, ...value });
+const typedCard = (card: CardItemFragment) =>
+  typed('Card', {
+    ...card,
+    categories: card.categories.map((c) => typed('CategoryEntity', c)),
+    types: card.types.map((t) => typed('CardTypeEntity', t)),
+  });
+
+/** Applique un input de création / mise à jour sur une carte (champs absents ignorés). */
+function applyInput(card: CardItemFragment, input: UpdateCardInput): CardItemFragment {
+  return {
+    ...card,
+    title: input.title ?? card.title,
+    description: input.description === undefined ? card.description : input.description,
+    imageUrl: input.imageUrl ?? card.imageUrl,
+    rarityId: input.rarityId ?? card.rarityId,
+    categories: input.categoryIds ? pick(MOCK_CATEGORIES, input.categoryIds) : card.categories,
+    types: input.typeIds ? pick(MOCK_TYPES, input.typeIds) : card.types,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 /** Réponses par nom d'opération. Ajoute une entrée ici quand une nouvelle requête apparaît. */
 const RESOLVERS: Record<string, Resolver> = {
   AdminLogin: (variables) => {
@@ -26,8 +64,40 @@ const RESOLVERS: Record<string, Resolver> = {
     return { adminLogin: { access_token: mockToken() } };
   },
   AdminMe: () => ({ adminMe }),
-  DashboardCards: () => ({ cards: MOCK_CARDS }),
-  DashboardPlayers: () => ({ adminStats: MOCK_ADMIN_STATS }),
+  DashboardCards: () => ({ cards: cards.map(typedCard) }),
+  CardsList: () => ({ cards: cards.map(typedCard) }),
+  CardFormOptions: () => ({
+    categories: MOCK_CATEGORIES.map((c) => typed('CategoryEntity', c)),
+    cardTypes: MOCK_TYPES.map((t) => typed('CardTypeEntity', t)),
+  }),
+  CreateCard: (variables) => {
+    const input = variables['input'] as CreateCardInput;
+    const now = new Date().toISOString();
+    const blank: CardItemFragment = {
+      id: String(nextCardId++),
+      title: '',
+      description: null,
+      imageUrl: '',
+      rarityId: 1,
+      createdAt: now,
+      updatedAt: now,
+      categories: [],
+      types: [],
+    };
+    const card = applyInput(blank, input);
+    cards = [...cards, card];
+    return { createCard: typedCard(card) };
+  },
+  UpdateCard: (variables) => {
+    const card = applyInput(findCard(variables['id']), variables['input'] as UpdateCardInput);
+    cards = cards.map((c) => (c.id === card.id ? card : c));
+    return { updateCard: typedCard(card) };
+  },
+  RemoveCard: (variables) => {
+    const card = findCard(variables['id']);
+    cards = cards.filter((c) => c !== card);
+    return { removeCard: true };
+  },
 };
 
 /**

@@ -15,11 +15,13 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  */
 type Documents = {
     "mutation AdminLogin($input: LoginInput!) {\n  adminLogin(input: $input) {\n    access_token\n  }\n}\n\nquery AdminMe {\n  adminMe {\n    id\n    email\n  }\n}": typeof types.AdminLoginDocument,
-    "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}\n\nquery DashboardPlayers {\n  adminStats {\n    playersCount\n    activePlayersCount\n  }\n}": typeof types.DashboardCardsDocument,
+    "fragment CardItem on Card {\n  id\n  title\n  description\n  imageUrl\n  rarityId\n  createdAt\n  updatedAt\n  categories {\n    id\n    name\n  }\n  types {\n    id\n    name\n  }\n}\n\nquery CardsList {\n  cards {\n    ...CardItem\n  }\n}\n\nquery CardFormOptions {\n  categories {\n    id\n    name\n  }\n  cardTypes {\n    id\n    name\n  }\n}\n\nmutation CreateCard($input: CreateCardInput!) {\n  createCard(input: $input) {\n    ...CardItem\n  }\n}\n\nmutation UpdateCard($id: ID!, $input: UpdateCardInput!) {\n  updateCard(id: $id, input: $input) {\n    ...CardItem\n  }\n}\n\nmutation RemoveCard($id: ID!) {\n  removeCard(id: $id)\n}": typeof types.CardItemFragmentDoc,
+    "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}": typeof types.DashboardCardsDocument,
 };
 const documents: Documents = {
     "mutation AdminLogin($input: LoginInput!) {\n  adminLogin(input: $input) {\n    access_token\n  }\n}\n\nquery AdminMe {\n  adminMe {\n    id\n    email\n  }\n}": types.AdminLoginDocument,
-    "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}\n\nquery DashboardPlayers {\n  adminStats {\n    playersCount\n    activePlayersCount\n  }\n}": types.DashboardCardsDocument,
+    "fragment CardItem on Card {\n  id\n  title\n  description\n  imageUrl\n  rarityId\n  createdAt\n  updatedAt\n  categories {\n    id\n    name\n  }\n  types {\n    id\n    name\n  }\n}\n\nquery CardsList {\n  cards {\n    ...CardItem\n  }\n}\n\nquery CardFormOptions {\n  categories {\n    id\n    name\n  }\n  cardTypes {\n    id\n    name\n  }\n}\n\nmutation CreateCard($input: CreateCardInput!) {\n  createCard(input: $input) {\n    ...CardItem\n  }\n}\n\nmutation UpdateCard($id: ID!, $input: UpdateCardInput!) {\n  updateCard(id: $id, input: $input) {\n    ...CardItem\n  }\n}\n\nmutation RemoveCard($id: ID!) {\n  removeCard(id: $id)\n}": types.CardItemFragmentDoc,
+    "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}": types.DashboardCardsDocument,
 };
 
 /**
@@ -43,7 +45,11 @@ export function gql(source: "mutation AdminLogin($input: LoginInput!) {\n  admin
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function gql(source: "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}\n\nquery DashboardPlayers {\n  adminStats {\n    playersCount\n    activePlayersCount\n  }\n}"): (typeof documents)["query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}\n\nquery DashboardPlayers {\n  adminStats {\n    playersCount\n    activePlayersCount\n  }\n}"];
+export function gql(source: "fragment CardItem on Card {\n  id\n  title\n  description\n  imageUrl\n  rarityId\n  createdAt\n  updatedAt\n  categories {\n    id\n    name\n  }\n  types {\n    id\n    name\n  }\n}\n\nquery CardsList {\n  cards {\n    ...CardItem\n  }\n}\n\nquery CardFormOptions {\n  categories {\n    id\n    name\n  }\n  cardTypes {\n    id\n    name\n  }\n}\n\nmutation CreateCard($input: CreateCardInput!) {\n  createCard(input: $input) {\n    ...CardItem\n  }\n}\n\nmutation UpdateCard($id: ID!, $input: UpdateCardInput!) {\n  updateCard(id: $id, input: $input) {\n    ...CardItem\n  }\n}\n\nmutation RemoveCard($id: ID!) {\n  removeCard(id: $id)\n}"): (typeof documents)["fragment CardItem on Card {\n  id\n  title\n  description\n  imageUrl\n  rarityId\n  createdAt\n  updatedAt\n  categories {\n    id\n    name\n  }\n  types {\n    id\n    name\n  }\n}\n\nquery CardsList {\n  cards {\n    ...CardItem\n  }\n}\n\nquery CardFormOptions {\n  categories {\n    id\n    name\n  }\n  cardTypes {\n    id\n    name\n  }\n}\n\nmutation CreateCard($input: CreateCardInput!) {\n  createCard(input: $input) {\n    ...CardItem\n  }\n}\n\nmutation UpdateCard($id: ID!, $input: UpdateCardInput!) {\n  updateCard(id: $id, input: $input) {\n    ...CardItem\n  }\n}\n\nmutation RemoveCard($id: ID!) {\n  removeCard(id: $id)\n}"];
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}"): (typeof documents)["query DashboardCards {\n  cards {\n    id\n    title\n    imageUrl\n    rarityId\n    createdAt\n    categories {\n      id\n      name\n    }\n  }\n}"];
 
 export function gql(source: string) {
   return (documents as any)[source] ?? {};

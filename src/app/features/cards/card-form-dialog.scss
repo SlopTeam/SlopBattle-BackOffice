@@ -1,0 +1,233 @@
+form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+
+.dialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--color-gray-100);
+
+  h2 {
+    font-size: 18px;
+  }
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-gray-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-100);
+    color: var(--color-gray-900);
+  }
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 24px;
+  padding: 20px 24px;
+  overflow-y: auto;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .preview {
+      order: -1;
+    }
+
+    .preview__card {
+      width: 96px;
+    }
+  }
+}
+
+.field {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+
+  label,
+  legend {
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-gray-700);
+
+    small {
+      color: var(--color-gray-500);
+      font-weight: 400;
+    }
+  }
+
+  input[type='text'],
+  input[type='url'],
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--color-gray-300);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    color: var(--color-gray-900);
+    transition: border-color 0.15s;
+
+    &:focus-visible {
+      border-color: var(--color-brand-strong);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-danger-text);
+    }
+  }
+
+  textarea {
+    font: inherit;
+    resize: vertical;
+  }
+
+  &__hint {
+    display: flex;
+    gap: 8px;
+    min-height: 18px;
+    margin-top: 4px;
+    color: var(--color-gray-500);
+    font-size: 13px;
+  }
+
+  &__count {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__error {
+    color: var(--color-danger-text);
+  }
+
+  &__warning {
+    color: var(--color-warning-text);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+
+  // Le label du .field s'applique aussi ici : on le neutralise.
+  &.chip {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-pill);
+    background: var(--color-white);
+    color: var(--color-gray-700);
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+
+  span:hover {
+    border-color: var(--color-gray-300);
+  }
+
+  input:checked + span {
+    border-color: var(--color-gray-900);
+    background: var(--color-gray-900);
+    color: var(--color-white);
+  }
+
+  input:focus-visible + span {
+    box-shadow: var(--focus-ring);
+  }
+
+  input:active + span {
+    transform: scale(0.96);
+  }
+
+  &--rarity input:checked + span {
+    border-color: var(--rarity);
+    background: var(--rarity-bg);
+    color: var(--rarity-text);
+    font-weight: 600;
+  }
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+
+  strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  &__card {
+    display: grid;
+    place-items: center;
+    width: 150px;
+    aspect-ratio: 63 / 88;
+    padding: 4px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, var(--rarity), var(--color-ink-800));
+    box-shadow: 0 10px 24px rgb(11 13 18 / 0.2);
+    transition: background 0.3s;
+
+    img {
+      width: 100%;
+      height: 100%;
+      border-radius: calc(var(--radius-lg) - 4px);
+      object-fit: cover;
+      background: var(--color-ink-800);
+    }
+  }
+
+  &__empty {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--radius-lg) - 4px);
+    background: var(--color-ink-800);
+    color: var(--color-ink-300);
+  }
+}

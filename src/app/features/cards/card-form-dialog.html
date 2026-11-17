@@ -1,0 +1,142 @@
+<dialog #dialog class="dialog" aria-labelledby="card-form-title" (cancel)="onCancel($event)">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <header class="head">
+      <h2 id="card-form-title">{{ isEdit() ? 'Modifier la carte' : 'Nouvelle carte' }}</h2>
+      <button type="button" class="icon-btn" aria-label="Fermer" (click)="close()">
+        <app-icon name="close" [size]="18" />
+      </button>
+    </header>
+
+    <div class="body">
+      <div class="fields">
+        <div class="field">
+          <label for="card-title">Titre</label>
+          <input
+            id="card-title"
+            type="text"
+            formControlName="title"
+            autocomplete="off"
+            [attr.maxlength]="titleMax"
+            [attr.aria-invalid]="showError('title')"
+            aria-describedby="card-title-hint"
+          />
+          <p class="field__hint" id="card-title-hint">
+            @if (showError('title')) {
+              <span class="field__error">Le titre est obligatoire.</span>
+            }
+            <span class="field__count">{{ titleLength() }}/{{ titleMax }}</span>
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="card-description">Description <small>(facultatif)</small></label>
+          <textarea
+            id="card-description"
+            rows="3"
+            formControlName="description"
+            [attr.maxlength]="descriptionMax"
+            aria-describedby="card-description-hint"
+          ></textarea>
+          <p class="field__hint" id="card-description-hint">
+            <span class="field__count">{{ descriptionLength() }}/{{ descriptionMax }}</span>
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="card-image">URL de l'image</label>
+          <input
+            id="card-image"
+            type="url"
+            formControlName="imageUrl"
+            placeholder="https://…"
+            autocomplete="off"
+            [attr.aria-invalid]="showError('imageUrl')"
+            aria-describedby="card-image-hint"
+            (input)="onImageUrlChange()"
+          />
+          <p class="field__hint" id="card-image-hint">
+            @if (showError('imageUrl')) {
+              <span class="field__error">Une URL http(s) valide est obligatoire.</span>
+            } @else if (imageBroken()) {
+              <span class="field__warning">L'image ne se charge pas, vérifie le lien.</span>
+            }
+          </p>
+        </div>
+
+        <fieldset class="field">
+          <legend>Rareté</legend>
+          <div class="chips">
+            @for (rarity of rarities; track rarity.id) {
+              <label class="chip chip--rarity" [attr.data-rarity]="rarity.code">
+                <input type="radio" formControlName="rarityId" [value]="rarity.id" />
+                <span>{{ rarity.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Catégories</legend>
+          <div class="chips">
+            @for (category of options()?.categories ?? []; track category.id) {
+              <label class="chip">
+                <input
+                  type="checkbox"
+                  [checked]="isSelected('categoryIds', category)"
+                  (change)="toggle('categoryIds', category)"
+                />
+                <span>{{ category.name }}</span>
+              </label>
+            } @empty {
+              <p class="field__hint">Aucune catégorie disponible.</p>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Types</legend>
+          <div class="chips">
+            @for (type of options()?.cardTypes ?? []; track type.id) {
+              <label class="chip">
+                <input
+                  type="checkbox"
+                  [checked]="isSelected('typeIds', type)"
+                  (change)="toggle('typeIds', type)"
+                />
+                <span>{{ type.name }}</span>
+              </label>
+            } @empty {
+              <p class="field__hint">Aucun type disponible.</p>
+            }
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="preview" aria-label="Aperçu de la carte">
+        <div class="preview__card" [attr.data-rarity]="preview().rarity?.code">
+          @if (preview().imageUrl && !imageBroken()) {
+            <img [src]="preview().imageUrl" alt="" (error)="imageBroken.set(true)" />
+          } @else {
+            <span class="preview__empty"><app-icon name="image" [size]="28" /></span>
+          }
+        </div>
+        <strong>{{ preview().title }}</strong>
+        <span class="rarity-badge" [attr.data-rarity]="preview().rarity?.code">
+          {{ preview().rarity?.label }}
+        </span>
+      </aside>
+    </div>
+
+    <footer class="dialog__actions">
+      <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="close()">
+        Annuler
+      </button>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        @if (saving()) {
+          <app-icon name="refresh" [size]="16" class="spin" />
+        }
+        {{ isEdit() ? 'Enregistrer' : 'Créer la carte' }}
+      </button>
+    </footer>
+  </form>
+</dialog>

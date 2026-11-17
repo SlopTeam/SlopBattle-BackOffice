@@ -11,10 +11,3 @@ query DashboardCards {
     }
   }
 }
-
-query DashboardPlayers {
-  adminStats {
-    playersCount
-    activePlayersCount
-  }
-}

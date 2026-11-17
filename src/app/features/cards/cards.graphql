@@ -1,0 +1,50 @@
+fragment CardItem on Card {
+  id
+  title
+  description
+  imageUrl
+  rarityId
+  createdAt
+  updatedAt
+  categories {
+    id
+    name
+  }
+  types {
+    id
+    name
+  }
+}
+
+query CardsList {
+  cards {
+    ...CardItem
+  }
+}
+
+query CardFormOptions {
+  categories {
+    id
+    name
+  }
+  cardTypes {
+    id
+    name
+  }
+}
+
+mutation CreateCard($input: CreateCardInput!) {
+  createCard(input: $input) {
+    ...CardItem
+  }
+}
+
+mutation UpdateCard($id: ID!, $input: UpdateCardInput!) {
+  updateCard(id: $id, input: $input) {
+    ...CardItem
+  }
+}
+
+mutation RemoveCard($id: ID!) {
+  removeCard(id: $id)
+}
