@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -22,7 +23,7 @@ import {
   type CreateCardInput,
 } from '../../core/graphql/generated/graphql';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { RARITIES, rarityById } from '../../core/rarity';
+import { toRarityOptions } from '../../core/rarity';
 import { Icon } from '../../shared/icon/icon';
 
 export const TITLE_MAX_LENGTH = 80;
@@ -48,7 +49,7 @@ export class CardFormDialog {
   readonly saved = output<CardItemFragment>();
   readonly closed = output();
 
-  protected readonly rarities = RARITIES.map((rarity, index) => ({ ...rarity, id: index + 1 }));
+  protected readonly rarities = computed(() => toRarityOptions(this.options()?.rarities));
   protected readonly titleMax = TITLE_MAX_LENGTH;
   protected readonly descriptionMax = DESCRIPTION_MAX_LENGTH;
 
@@ -65,7 +66,7 @@ export class CardFormDialog {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/^(https?:\/\/|data:image\/)\S+$/)],
     }),
-    rarityId: new FormControl(1, { nonNullable: true }),
+    rarityId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     categoryIds: new FormControl<string[]>([], { nonNullable: true }),
     typeIds: new FormControl<string[]>([], { nonNullable: true }),
   });
@@ -84,7 +85,7 @@ export class CardFormDialog {
     return {
       title: values.title?.trim() || 'Sans titre',
       imageUrl: this.form.controls.imageUrl.valid ? values.imageUrl : '',
-      rarity: rarityById(values.rarityId ?? 1),
+      rarity: this.rarities().find((rarity) => rarity.id === values.rarityId),
     };
   });
   protected readonly titleLength = computed(() => this.values().title?.length ?? 0);
@@ -93,6 +94,13 @@ export class CardFormDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    // Création : présélectionne la première rareté dès que la liste est chargée.
+    effect(() => {
+      const first = this.rarities()[0];
+      const control = this.form.controls.rarityId;
+      if (first && !control.value) control.setValue(first.id);
+    });
+
     afterNextRender(() => {
       const card = this.card();
       if (card) {
@@ -100,7 +108,7 @@ export class CardFormDialog {
           title: card.title,
           description: card.description ?? '',
           imageUrl: card.imageUrl,
-          rarityId: Number(card.rarity.id),
+          rarityId: card.rarity.id,
           categoryIds: card.categories.map((c) => c.id),
           typeIds: card.types.map((t) => t.id),
         });
@@ -153,7 +161,7 @@ export class CardFormDialog {
       title: values.title.trim(),
       description: values.description.trim() || null,
       imageUrl: values.imageUrl.trim(),
-      rarityId: values.rarityId,
+      rarityId: Number(values.rarityId),
       categoryIds: values.categoryIds.map(Number),
       typeIds: values.typeIds.map(Number),
     };

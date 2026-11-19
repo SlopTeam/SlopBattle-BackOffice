@@ -9,6 +9,7 @@ import {
   type RarityItemFragment,
 } from '../../core/graphql/generated/graphql';
 import { NotificationService } from '../../core/notifications/notification.service';
+import { sortRarities } from '../../core/rarity';
 import { ConfirmDialog } from '../../shared/dialog/confirm-dialog';
 import { Icon } from '../../shared/icon/icon';
 import { RarityFormDialog } from './rarity-form-dialog';
@@ -30,11 +31,7 @@ export class RaritiesPage {
   protected readonly rarities = computed(() => {
     const result = this.raritiesResult();
     if (result?.dataState !== 'complete') return undefined;
-    return [...result.data.rarities].sort(
-      (a, b) =>
-        (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
-        a.name.localeCompare(b.name),
-    );
+    return sortRarities(result.data.rarities);
   });
   protected readonly loading = computed(() => !this.rarities() && !this.raritiesResult()?.error);
   protected readonly failed = computed(() => !this.rarities() && !!this.raritiesResult()?.error);

@@ -5,6 +5,7 @@ fragment CardItem on Card {
   imageUrl
   rarity {
     id
+    name
   }
   createdAt
   updatedAt
@@ -25,6 +26,11 @@ query CardsList {
 }
 
 query CardFormOptions {
+  rarities {
+    id
+    name
+    sortOrder
+  }
   categories {
     id
     name

@@ -5,7 +5,7 @@ import { Apollo } from 'apollo-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { DashboardCardsDocument } from '../../core/graphql/generated/graphql';
-import { RARITIES, rarityById } from '../../core/rarity';
+import { toRarityOptions } from '../../core/rarity';
 import { Icon } from '../../shared/icon/icon';
 import { StatTile } from './stat-tile';
 
@@ -26,30 +26,30 @@ export class DashboardPage {
   private readonly cardsQuery = this.apollo.watchQuery({ query: DashboardCardsDocument });
   private readonly cardsResult = toSignal(this.cardsQuery.valueChanges);
 
-  private readonly cards = computed(() => {
+  private readonly cardsData = computed(() => {
     const result = this.cardsResult();
-    return result?.dataState === 'complete' ? result.data.cards : undefined;
+    return result?.dataState === 'complete' ? result.data : undefined;
   });
+  private readonly cards = computed(() => this.cardsData()?.cards);
+  private readonly rarityOptions = computed(() => toRarityOptions(this.cardsData()?.rarities));
   protected readonly cardsLoading = computed(() => !this.cards() && !this.cardsResult()?.error);
   protected readonly cardsCount = computed(() => this.cards()?.length ?? null);
 
   protected readonly byRarity = computed(() => {
     const cards = this.cards() ?? [];
-    return RARITIES.map((rarity, index) => ({
+    return this.rarityOptions().map((rarity) => ({
       ...rarity,
-      count: cards.filter((card) => Number(card.rarity.id) === index + 1).length,
+      count: cards.filter((card) => card.rarity.id === rarity.id).length,
     }));
   });
 
-  protected readonly recentCards = computed(() =>
-    [...(this.cards() ?? [])]
+  protected readonly recentCards = computed(() => {
+    const codes = new Map(this.rarityOptions().map((rarity) => [rarity.id, rarity.code]));
+    return [...(this.cards() ?? [])]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, RECENT_CARDS)
-      .map((card) => {
-        const rarityId = Number(card.rarity.id);
-        return { ...card, rarityStyle: rarityById(rarityId) };
-      }),
-  );
+      .map((card) => ({ ...card, rarityCode: codes.get(card.rarity.id) }));
+  });
 
   protected async refresh(): Promise<void> {
     try {

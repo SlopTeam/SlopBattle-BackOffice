@@ -40,9 +40,9 @@
   <section class="panel" aria-labelledby="rarity-title">
     <h2 id="rarity-title">Cartes par rareté</h2>
     <ul class="rarities">
-      @for (rarity of byRarity(); track rarity.code) {
+      @for (rarity of byRarity(); track rarity.id) {
         <li [attr.data-rarity]="rarity.code">
-          <span class="rarity-badge">{{ rarity.label }}</span>
+          <span class="rarity-badge">{{ rarity.name }}</span>
           <span class="rarities__bar" aria-hidden="true">
             <span [style.width.%]="cardsCount() ? (rarity.count / cardsCount()!) * 100 : 0"></span>
           </span>
@@ -83,8 +83,8 @@
                 </span>
               </td>
               <td>
-                <span class="rarity-badge" [attr.data-rarity]="card.rarityStyle?.code">
-                  {{ card.rarityStyle?.label ?? 'Rareté ' + card.rarity.id }}
+                <span class="rarity-badge" [attr.data-rarity]="card.rarityCode">
+                  {{ card.rarity.name }}
                 </span>
               </td>
               <td>{{ card.createdAt | date: 'd MMM y' }}</td>

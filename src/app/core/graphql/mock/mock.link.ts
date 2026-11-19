@@ -42,6 +42,10 @@ function findCard(id: unknown): CardItemFragment {
   return card;
 }
 
+function rarityRef({ id, name }: RarityItemFragment): CardItemFragment['rarity'] {
+  return { id, name };
+}
+
 function pick<T extends { id: string }>(source: T[], ids: number[] | null | undefined): T[] {
   return source.filter((item) => ids?.includes(Number(item.id)));
 }
@@ -51,7 +55,7 @@ const typed = <T extends object>(__typename: string, value: T) => ({ __typename,
 const typedCard = (card: CardItemFragment) =>
   typed('Card', {
     ...card,
-    rarity: typed('RarityEntity', card.rarity),
+    rarity: typed('RarityEntity', rarityRef(findRarity(card.rarity.id))),
     categories: card.categories.map((c) => typed('CategoryEntity', c)),
     types: card.types.map((t) => typed('CardTypeEntity', t)),
   });
@@ -63,7 +67,7 @@ function applyInput(card: CardItemFragment, input: UpdateCardInput): CardItemFra
     title: input.title ?? card.title,
     description: input.description === undefined ? card.description : input.description,
     imageUrl: input.imageUrl ?? card.imageUrl,
-    rarity: input.rarityId ? { id: String(input.rarityId) } : card.rarity,
+    rarity: input.rarityId ? rarityRef(findRarity(input.rarityId)) : card.rarity,
     categories: input.categoryIds ? pick(MOCK_CATEGORIES, input.categoryIds) : card.categories,
     types: input.typeIds ? pick(MOCK_TYPES, input.typeIds) : card.types,
     updatedAt: new Date().toISOString(),
@@ -80,9 +84,13 @@ const RESOLVERS: Record<string, Resolver> = {
     return { adminLogin: { access_token: mockToken() } };
   },
   AdminMe: () => ({ adminMe }),
-  DashboardCards: () => ({ cards: cards.map(typedCard) }),
+  DashboardCards: () => ({
+    cards: cards.map(typedCard),
+    rarities: rarities.map((r) => typed('RarityEntity', r)),
+  }),
   CardsList: () => ({ cards: cards.map(typedCard) }),
   CardFormOptions: () => ({
+    rarities: rarities.map((r) => typed('RarityEntity', r)),
     categories: MOCK_CATEGORIES.map((c) => typed('CategoryEntity', c)),
     cardTypes: MOCK_TYPES.map((t) => typed('CardTypeEntity', t)),
   }),
@@ -94,7 +102,7 @@ const RESOLVERS: Record<string, Resolver> = {
       title: '',
       description: null,
       imageUrl: '',
-      rarity: { id: '1' },
+      rarity: { id: '1', name: '' },
       createdAt: now,
       updatedAt: now,
       categories: [],

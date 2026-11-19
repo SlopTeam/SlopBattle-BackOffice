@@ -5,11 +5,17 @@ query DashboardCards {
     imageUrl
     rarity {
       id
+      name
     }
     createdAt
     categories {
       id
       name
     }
+  }
+  rarities {
+    id
+    name
+    sortOrder
   }
 }

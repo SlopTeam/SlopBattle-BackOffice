@@ -87,6 +87,25 @@ describe('CardsPage (API mockée)', () => {
     expect(success).toHaveBeenCalledWith('Carte créée', expect.stringContaining('Glorbo'));
   });
 
+  it('changes the rarity of a card from the form', async () => {
+    query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
+    await settle(() => !!host.querySelector('#card-title'));
+
+    const radios = [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.find((r) => r.checked)?.parentElement?.textContent).toContain('Sigma');
+
+    const ascended = radios.find((r) => r.parentElement?.textContent?.includes('Ascended'))!;
+    ascended.click();
+    query<HTMLFormElement>('app-card-form-dialog form').dispatchEvent(new Event('submit'));
+
+    await settle(() => !host.querySelector('app-card-form-dialog'));
+    await settle(() =>
+      [...rows()].some(
+        (row) => row.textContent?.includes('Trippi Troppi') && row.textContent.includes('Ascended'),
+      ),
+    );
+  });
+
   it('removes a card after confirmation', async () => {
     const before = rows().length;
     query<HTMLButtonElement>('button[aria-label="Supprimer Trippi Troppi"]').click();
