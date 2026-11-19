@@ -1,13 +1,12 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
+import { environment } from './src/environments/environment';
 
 /**
  * Génère les types TypeScript et les documents typés à partir du schéma de l'API.
  *
- * - `npm run codegen` lit le schéma sur l'API locale (http://localhost:3000/graphql).
+ * - `npm run codegen` lit le schéma sur l'API (`environment.graphqlUrl`).
  * - `npm run codegen:offline` lit le snapshot `graphql/schema.snapshot.graphql`.
  */
-export const schemaSource = process.env['GRAPHQL_SCHEMA'] ?? 'http://localhost:3000/graphql';
-
 export function buildConfig(schema: string): CodegenConfig {
   return {
     schema,
@@ -44,4 +43,4 @@ export function buildConfig(schema: string): CodegenConfig {
   };
 }
 
-export default buildConfig(schemaSource);
+export default buildConfig(environment.graphqlUrl);

@@ -51,6 +51,12 @@ export type CardTypeEntity = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+export type CardsFilterInput = {
+  categoryIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  rarityId?: InputMaybe<Scalars['Int']['input']>;
+  typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 export type CategoryEntity = {
   __typename?: 'CategoryEntity';
   createdAt: Scalars['DateTime']['output'];
@@ -229,8 +235,18 @@ export type QueryCardTypeArgs = {
 };
 
 
+export type QueryCardsArgs = {
+  filter?: InputMaybe<CardsFilterInput>;
+};
+
+
 export type QueryCategoryArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryMyCardCollectionArgs = {
+  filter?: InputMaybe<CardsFilterInput>;
 };
 
 
