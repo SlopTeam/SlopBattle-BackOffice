@@ -1,0 +1,66 @@
+fragment BoosterCardLink on BoosterCardsEntity {
+  id
+  dropRate
+  isBanner
+  card {
+    id
+  }
+}
+
+# Sélection volontairement restreinte : cette page n'affiche ni la description ni les
+# catégories / types des cartes (le filtrage par catégorie et type se fait côté API).
+fragment BoosterCardTile on Card {
+  id
+  title
+  imageUrl
+  createdAt
+  rarity {
+    id
+    name
+  }
+}
+
+query BoosterLinks($id: ID!) {
+  booster(id: $id) {
+    id
+    name
+    cards {
+      ...BoosterCardLink
+    }
+  }
+}
+
+query BoosterCardsList($filter: CardsFilterInput) {
+  cards(filter: $filter) {
+    ...BoosterCardTile
+  }
+  rarities {
+    id
+    name
+    sortOrder
+  }
+  categories {
+    id
+    name
+  }
+  cardTypes {
+    id
+    name
+  }
+}
+
+mutation AddCardToBooster($input: AddCardToBoosterInput!) {
+  addCardToBooster(input: $input) {
+    ...BoosterCardLink
+  }
+}
+
+mutation UpdateBoosterCard($id: ID!, $input: UpdateBoosterCardInput!) {
+  updateBoosterCard(id: $id, input: $input) {
+    ...BoosterCardLink
+  }
+}
+
+mutation RemoveCardFromBooster($id: ID!) {
+  removeCardFromBooster(id: $id)
+}

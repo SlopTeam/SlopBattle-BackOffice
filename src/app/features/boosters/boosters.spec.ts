@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { InMemoryCache } from '@apollo/client';
+import { provideRouter } from '@angular/router';
 import { provideApollo } from 'apollo-angular';
 import { MOCK_BOOSTERS } from '../../core/graphql/mock/fixtures';
 import { createMockLink } from '../../core/graphql/mock/mock.link';
@@ -42,7 +43,10 @@ describe('BoostersPage (API mockée)', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideApollo(() => ({ link: createMockLink(), cache: new InMemoryCache() }))],
+      providers: [
+        provideRouter([]),
+        provideApollo(() => ({ link: createMockLink(), cache: new InMemoryCache() })),
+      ],
     });
     fixture = TestBed.createComponent(BoostersPage);
     host = fixture.nativeElement;
@@ -53,6 +57,8 @@ describe('BoostersPage (API mockée)', () => {
     expect(rows().length).toBe(MOCK_BOOSTERS.length);
     expect(rows()[0].textContent).toContain('Booster Halloween 2025');
     expect(rows()[0].textContent).toContain('Inactif');
+    expect(rows()[0].textContent).toContain('Cartes (0)');
+    expect(host.textContent).toContain('Cartes (2)');
   });
 
   it('filters by name or type, ignoring case and accents', async () => {

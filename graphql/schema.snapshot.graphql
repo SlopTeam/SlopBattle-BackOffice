@@ -72,6 +72,13 @@ type CardCollection {
   userId: ID!
 }
 
+enum CardSort {
+  NEWEST
+  RARITY_DESC
+  TITLE_ASC
+  TITLE_DESC
+}
+
 type CardTypeEntity {
   createdAt: DateTime!
   id: ID!
@@ -82,7 +89,24 @@ type CardTypeEntity {
 input CardsFilterInput {
   categoryIds: [Int!]
   rarityId: Int
+
+  """Case-insensitive substring of the title"""
+  search: String
   typeIds: [Int!]
+}
+
+type CardsPage {
+  items: [Card!]!
+
+  """1-based"""
+  page: Int!
+
+  """At least 1, even when there is no card"""
+  pageCount: Int!
+  pageSize: Int!
+
+  """Cards matching the filter, all pages"""
+  total: Int!
 }
 
 type CategoryEntity {
@@ -195,6 +219,9 @@ type Query {
   cardType(id: ID!): CardTypeEntity!
   cardTypes: [CardTypeEntity!]!
   cards(filter: CardsFilterInput): [Card!]!
+
+  """One page of cards; pageSize is clamped to 1..100"""
+  cardsPage(filter: CardsFilterInput, page: Int! = 1, pageSize: Int! = 20, sort: CardSort! = TITLE_ASC): CardsPage!
   categories: [CategoryEntity!]!
   category(id: ID!): CategoryEntity!
   me: CurrentUserModel!

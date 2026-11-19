@@ -10,6 +10,9 @@ fragment BoosterItem on BoosterEntity {
   isActive
   createdAt
   updatedAt
+  cards {
+    id
+  }
 }
 
 query BoostersList {

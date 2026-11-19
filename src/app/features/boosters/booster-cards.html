@@ -1,0 +1,266 @@
+<header class="page-head">
+  <a class="back" routerLink="/boosters">← Boosters</a>
+  <h1>Cartes du booster{{ boosterName() ? ' · ' + boosterName() : '' }}</h1>
+  <p class="subtitle">
+    Clique sur une carte, ou maintiens le clic et survole-en plusieurs pour les sélectionner d'un
+    coup. Le drop rate est un pourcentage de 0,001 à 1 (vide = non défini, pas d'étoile).
+  </p>
+</header>
+
+<section class="controls" aria-label="Filtres, tri et sélection">
+  <div class="controls__row" role="group" aria-label="Filtres">
+    <span class="controls__label">Filtres</span>
+    <div class="search">
+      <app-icon name="search" [size]="18" />
+      <label for="booster-cards-search" class="visually-hidden">Rechercher une carte</label>
+      <input
+        id="booster-cards-search"
+        type="search"
+        placeholder="Rechercher par titre…"
+        autocomplete="off"
+        [formControl]="search"
+      />
+    </div>
+
+    <div class="field-inline">
+      <label for="booster-cards-rarity">Rareté</label>
+      <select id="booster-cards-rarity" (change)="setFilter(rarityFilter, $event)">
+        <option value="" [selected]="!rarityFilter()">Toutes</option>
+        @for (rarity of rarityChoices(); track rarity.id) {
+          <option [value]="rarity.id" [selected]="rarityFilter() === rarity.id">
+            {{ rarity.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="field-inline">
+      <label for="booster-cards-category">Catégorie</label>
+      <select id="booster-cards-category" (change)="setFilter(categoryFilter, $event)">
+        <option value="" [selected]="!categoryFilter()">Toutes</option>
+        @for (category of categoryChoices(); track category.id) {
+          <option [value]="category.id" [selected]="categoryFilter() === category.id">
+            {{ category.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="field-inline">
+      <label for="booster-cards-type">Type</label>
+      <select id="booster-cards-type" (change)="setFilter(typeFilter, $event)">
+        <option value="" [selected]="!typeFilter()">Tous</option>
+        @for (type of typeChoices(); track type.id) {
+          <option [value]="type.id" [selected]="typeFilter() === type.id">
+            {{ type.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn--secondary controls__push" (click)="resetFilters()">
+        Réinitialiser les filtres
+      </button>
+    }
+  </div>
+
+  <div class="controls__row" role="group" aria-label="Tri et affichage">
+    <span class="controls__label">Tri</span>
+    <div class="field-inline">
+      <label for="booster-cards-sort">Trier par</label>
+      <select
+        id="booster-cards-sort"
+        [value]="sortKey()"
+        (change)="sortKey.set($any($event.target).value)"
+      >
+        @for (option of sortOptions; track option.key) {
+          <option [value]="option.key" [selected]="sortKey() === option.key">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn--secondary controls__push"
+      [attr.aria-pressed]="hideImages()"
+      (click)="hideImages.set(!hideImages())"
+    >
+      <app-icon [name]="hideImages() ? 'eye' : 'eyeOff'" [size]="16" />
+      {{ hideImages() ? 'Afficher les images' : 'Masquer les images' }}
+    </button>
+  </div>
+
+  <div class="controls__row" role="group" aria-label="Sélection rapide">
+    <span class="controls__label">Sélection</span>
+    <div class="batch">
+      <label for="booster-cards-batch" class="visually-hidden">
+        Nombre de cartes à sélectionner
+      </label>
+      <input
+        id="booster-cards-batch"
+        type="number"
+        min="1"
+        step="1"
+        inputmode="numeric"
+        [value]="batchSize()"
+        (input)="setBatchSize($event)"
+      />
+      <button type="button" class="btn btn--secondary" (click)="selectNext()">
+        Sélectionner les {{ batchSize() }} suivantes
+      </button>
+    </div>
+    <span class="controls__sep" aria-hidden="true"></span>
+    <button
+      type="button"
+      class="btn btn--secondary"
+      [disabled]="!cards().length"
+      (click)="selectAll()"
+    >
+      Tout sélectionner
+    </button>
+    <button
+      type="button"
+      class="btn btn--secondary"
+      [disabled]="!selectedCount()"
+      (click)="deselectAll()"
+    >
+      Tout désélectionner
+    </button>
+  </div>
+</section>
+
+<section
+  class="panel"
+  aria-label="Liste des cartes"
+  [attr.aria-busy]="loading() || searching()"
+  [class.panel--busy]="searching()"
+>
+  @if (cards().length) {
+    <ul class="grid" [class.grid--compact]="hideImages()">
+      @for (card of cards(); track card.id) {
+        <li
+          class="tile"
+          [class.tile--selected]="isSelected(card.id)"
+          [attr.data-rarity]="card.rarityCode"
+          (pointerenter)="dragOver(card.id, $event)"
+        >
+          <button
+            type="button"
+            class="tile__pick"
+            [attr.aria-pressed]="isSelected(card.id)"
+            (pointerdown)="startDrag(card.id, $event)"
+            (click)="onPick(card.id)"
+          >
+            @if (isSelected(card.id) && rateOf(card.id) !== null) {
+              <span class="tile__badge tile__badge--star" title="Drop rate défini">
+                <app-icon name="star" [size]="18" />
+                <span class="visually-hidden">Drop rate défini</span>
+              </span>
+            }
+            <span class="tile__badge tile__badge--check" aria-hidden="true">
+              @if (isSelected(card.id)) {
+                <app-icon name="check" [size]="20" />
+              }
+            </span>
+            @if (!hideImages()) {
+              <span class="tile__image">
+                <img [src]="card.imageUrl" alt="" loading="lazy" draggable="false" />
+              </span>
+            }
+            <span class="tile__title">{{ card.title }}</span>
+            <span class="rarity-badge">{{ card.rarity.name }}</span>
+          </button>
+
+          <label class="tile__rate" [class.tile__rate--disabled]="!isSelected(card.id)">
+            <span>Drop rate</span>
+            <span class="tile__rate-field">
+              <input
+                type="number"
+                [min]="minRate"
+                [max]="maxRate"
+                step="0.001"
+                inputmode="decimal"
+                placeholder="—"
+                [value]="rateOf(card.id)"
+                [disabled]="!isSelected(card.id)"
+                [attr.aria-invalid]="isInvalid(card.id)"
+                [attr.aria-label]="'Drop rate de ' + card.title + ' en pourcentage'"
+                (input)="setRate(card.id, $event)"
+              />
+              <span aria-hidden="true">%</span>
+            </span>
+          </label>
+        </li>
+      }
+    </ul>
+  } @else if (loading()) {
+    <ul class="skeleton" aria-hidden="true">
+      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+        <li></li>
+      }
+    </ul>
+  } @else if (failed()) {
+    <div class="empty">
+      <p>Impossible de charger les cartes du booster.</p>
+      <button type="button" class="btn btn--secondary" (click)="retry()">
+        <app-icon name="refresh" [size]="16" />
+        Réessayer
+      </button>
+    </div>
+  } @else if (searching()) {
+    <div class="empty">
+      <p>Recherche…</p>
+    </div>
+  } @else if (hasFilters()) {
+    <div class="empty">
+      <p>Aucune carte ne correspond à ces filtres.</p>
+      <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+        Réinitialiser les filtres
+      </button>
+    </div>
+  } @else {
+    <div class="empty">
+      <p>Aucune carte pour l'instant.</p>
+    </div>
+  }
+</section>
+
+<div class="savebar" role="region" aria-label="Enregistrement">
+  <p class="savebar__summary" aria-live="polite">
+    <strong>{{ selectedCount() }}</strong> carte{{ selectedCount() > 1 ? 's' : '' }} dans le booster
+    @if (changeCount()) {
+      <span class="savebar__pending">
+        · {{ changeCount() }} modification{{ changeCount() > 1 ? 's' : '' }} non enregistrée{{
+          changeCount() > 1 ? 's' : ''
+        }}
+      </span>
+    }
+    @if (hasInvalidRate()) {
+      <span class="savebar__error">· Corrige les drop rates en rouge pour enregistrer</span>
+    }
+  </p>
+  <div class="savebar__actions">
+    <button
+      type="button"
+      class="btn btn--secondary"
+      [disabled]="saving() || !changeCount()"
+      (click)="discard()"
+    >
+      Annuler
+    </button>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="saving() || !changeCount() || hasInvalidRate()"
+      (click)="save()"
+    >
+      @if (saving()) {
+        <app-icon name="refresh" [size]="16" class="spin" />
+      }
+      Enregistrer
+    </button>
+  </div>
+</div>
