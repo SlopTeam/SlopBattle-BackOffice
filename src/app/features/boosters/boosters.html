@@ -1,0 +1,160 @@
+<header class="page-head">
+  <div>
+    <h1>Boosters</h1>
+    <p class="subtitle">
+      @if (loading()) {
+        Chargement des boosters…
+      } @else {
+        {{ total() }} booster{{ total() > 1 ? 's' : '' }}
+      }
+    </p>
+  </div>
+  <button type="button" class="btn btn--primary" (click)="editing.set(null)">
+    <app-icon name="plus" [size]="16" />
+    Nouveau booster
+  </button>
+</header>
+
+<section class="toolbar" aria-label="Recherche">
+  <div class="search">
+    <app-icon name="search" [size]="18" />
+    <label for="boosters-search" class="visually-hidden">Rechercher un booster</label>
+    <input
+      id="boosters-search"
+      type="search"
+      placeholder="Rechercher par nom ou type…"
+      autocomplete="off"
+      [formControl]="search"
+    />
+  </div>
+</section>
+
+<section class="panel" aria-label="Liste des boosters" [attr.aria-busy]="loading()">
+  @if (filtered().length) {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Booster</th>
+            <th scope="col">Type</th>
+            <th scope="col">Prix</th>
+            <th scope="col">Cartes</th>
+            <th scope="col">Disponibilité</th>
+            <th scope="col">Statut</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (booster of filtered(); track booster.id) {
+            <tr>
+              <td>
+                <span class="booster-cell">
+                  @if (brokenImages().has(booster.id)) {
+                    <span class="thumb thumb--empty" title="Image introuvable">
+                      <app-icon name="image" [size]="16" />
+                    </span>
+                  } @else {
+                    <img
+                      class="thumb"
+                      [src]="booster.imageUrl"
+                      alt=""
+                      width="40"
+                      height="56"
+                      loading="lazy"
+                      (error)="markBroken(booster.id)"
+                    />
+                  }
+                  <strong>{{ booster.name }}</strong>
+                </span>
+              </td>
+              <td>
+                <span class="tag">{{ booster.type }}</span>
+              </td>
+              <td class="nowrap">{{ booster.price }}</td>
+              <td>{{ booster.numberOfCards }}</td>
+              <td class="nowrap">
+                {{ booster.availableFrom | date: 'd MMM y' }} →
+                {{ booster.availableUntil | date: 'd MMM y' }}
+              </td>
+              <td>
+                <span class="status" [class.status--on]="booster.isActive">
+                  {{ booster.isActive ? 'Actif' : 'Inactif' }}
+                </span>
+              </td>
+              <td>
+                <span class="actions">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Modifier ' + booster.name"
+                    title="Modifier"
+                    (click)="editing.set(booster)"
+                  >
+                    <app-icon name="pencil" [size]="18" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn--danger"
+                    [attr.aria-label]="'Supprimer ' + booster.name"
+                    title="Supprimer"
+                    (click)="deleting.set(booster)"
+                  >
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (loading()) {
+    <ul class="skeleton" aria-hidden="true">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <li></li>
+      }
+    </ul>
+  } @else if (failed()) {
+    <div class="empty">
+      <p>Impossible de charger les boosters.</p>
+      <button type="button" class="btn btn--secondary" (click)="retry()">
+        <app-icon name="refresh" [size]="16" />
+        Réessayer
+      </button>
+    </div>
+  } @else if (total()) {
+    <div class="empty">
+      <p>Aucun booster ne correspond à cette recherche.</p>
+      <button type="button" class="btn btn--secondary" (click)="resetSearch()">
+        Effacer la recherche
+      </button>
+    </div>
+  } @else {
+    <div class="empty">
+      <p>Aucun booster pour l'instant.</p>
+      <button type="button" class="btn btn--primary" (click)="editing.set(null)">
+        <app-icon name="plus" [size]="16" />
+        Créer le premier booster
+      </button>
+    </div>
+  }
+</section>
+
+@if (editing() !== undefined) {
+  <app-booster-form-dialog
+    [booster]="editing() ?? null"
+    (saved)="editing.set(undefined)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as booster) {
+  <app-confirm-dialog
+    heading="Supprimer ce booster ?"
+    [message]="'« ' + booster.name + ' » sera supprimé. Cette action est définitive.'"
+    confirmLabel="Supprimer"
+    [busy]="removing()"
+    (confirmed)="confirmRemove()"
+    (cancelled)="deleting.set(undefined)"
+  />
+}

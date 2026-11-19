@@ -1,14 +1,24 @@
 import { ApolloLink } from '@apollo/client';
 import { Observable } from 'rxjs';
 import type {
+  BoosterItemFragment,
   CardItemFragment,
+  CreateBoosterInput,
   CreateCardInput,
   CreateRarityInput,
   RarityItemFragment,
+  UpdateBoosterInput,
   UpdateCardInput,
   UpdateRarityInput,
 } from '../generated/graphql';
-import { MOCK_ACCOUNT, MOCK_CARDS, MOCK_CATEGORIES, MOCK_RARITIES, MOCK_TYPES } from './fixtures';
+import {
+  MOCK_ACCOUNT,
+  MOCK_BOOSTERS,
+  MOCK_CARDS,
+  MOCK_CATEGORIES,
+  MOCK_RARITIES,
+  MOCK_TYPES,
+} from './fixtures';
 
 type Resolver = (variables: Record<string, unknown>) => Record<string, unknown>;
 
@@ -29,6 +39,14 @@ let cards: CardItemFragment[] = structuredClone(MOCK_CARDS);
 let nextCardId = cards.length + 1;
 let rarities: RarityItemFragment[] = structuredClone(MOCK_RARITIES);
 let nextRarityId = rarities.length + 1;
+let boosters: BoosterItemFragment[] = structuredClone(MOCK_BOOSTERS);
+let nextBoosterId = boosters.length + 1;
+
+function findBooster(id: unknown): BoosterItemFragment {
+  const booster = boosters.find((b) => b.id === String(id));
+  if (!booster) throw new MockError(`Booster ${id} introuvable`);
+  return booster;
+}
 
 function findRarity(id: unknown): RarityItemFragment {
   const rarity = rarities.find((r) => r.id === String(id));
@@ -121,6 +139,35 @@ const RESOLVERS: Record<string, Resolver> = {
     const card = findCard(variables['id']);
     cards = cards.filter((c) => c !== card);
     return { removeCard: true };
+  },
+  BoostersList: () => ({ boosters: boosters.map((b) => typed('BoosterEntity', b)) }),
+  CreateBooster: (variables) => {
+    const input = variables['input'] as CreateBoosterInput;
+    const now = new Date().toISOString();
+    const booster: BoosterItemFragment = {
+      ...input,
+      id: String(nextBoosterId++),
+      createdAt: now,
+      updatedAt: now,
+    };
+    boosters = [...boosters, booster];
+    return { createBooster: typed('BoosterEntity', booster) };
+  },
+  UpdateBooster: (variables) => {
+    const input = variables['input'] as UpdateBoosterInput;
+    const current = findBooster(variables['id']);
+    const booster: BoosterItemFragment = {
+      ...current,
+      ...Object.fromEntries(Object.entries(input).filter(([, value]) => value != null)),
+      updatedAt: new Date().toISOString(),
+    };
+    boosters = boosters.map((b) => (b.id === booster.id ? booster : b));
+    return { updateBooster: typed('BoosterEntity', booster) };
+  },
+  RemoveBooster: (variables) => {
+    const booster = findBooster(variables['id']);
+    boosters = boosters.filter((b) => b !== booster);
+    return { removeBooster: true };
   },
   RaritiesList: () => ({ rarities: rarities.map((r) => typed('RarityEntity', r)) }),
   CreateRarity: (variables) => {

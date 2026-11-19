@@ -1,0 +1,148 @@
+<dialog #dialog class="dialog" aria-labelledby="booster-form-title" (cancel)="onCancel($event)">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <header class="head">
+      <h2 id="booster-form-title">{{ isEdit() ? 'Modifier le booster' : 'Nouveau booster' }}</h2>
+      <button type="button" class="icon-btn" aria-label="Fermer" (click)="close()">
+        <app-icon name="close" [size]="18" />
+      </button>
+    </header>
+
+    <div class="body">
+      <div class="field">
+        <label for="booster-name">Nom</label>
+        <input
+          id="booster-name"
+          type="text"
+          formControlName="name"
+          autocomplete="off"
+          [attr.maxlength]="nameMax"
+          [attr.aria-invalid]="showError('name')"
+          aria-describedby="booster-name-hint"
+        />
+        <p class="field__hint" id="booster-name-hint">
+          @if (showError('name')) {
+            <span class="field__error">Le nom est obligatoire.</span>
+          }
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="booster-type">Type</label>
+        <input
+          id="booster-type"
+          type="text"
+          formControlName="type"
+          autocomplete="off"
+          [attr.aria-invalid]="showError('type')"
+          aria-describedby="booster-type-hint"
+        />
+        <p class="field__hint" id="booster-type-hint">
+          @if (showError('type')) {
+            <span class="field__error">Le type est obligatoire.</span>
+          }
+        </p>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="booster-price">Prix</label>
+          <input
+            id="booster-price"
+            type="number"
+            min="0"
+            step="1"
+            formControlName="price"
+            [attr.aria-invalid]="showError('price')"
+            aria-describedby="booster-price-hint"
+          />
+          <p class="field__hint" id="booster-price-hint">
+            @if (showError('price')) {
+              <span class="field__error">Un prix entier positif est obligatoire.</span>
+            }
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="booster-cards">Cartes par booster</label>
+          <input
+            id="booster-cards"
+            type="number"
+            min="1"
+            step="1"
+            formControlName="numberOfCards"
+            [attr.aria-invalid]="showError('numberOfCards')"
+            aria-describedby="booster-cards-hint"
+          />
+          <p class="field__hint" id="booster-cards-hint">
+            @if (showError('numberOfCards')) {
+              <span class="field__error">Au moins 1 carte (nombre entier).</span>
+            }
+          </p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="booster-image">URL de l'image</label>
+        <input
+          id="booster-image"
+          type="url"
+          formControlName="imageUrl"
+          placeholder="https://…"
+          autocomplete="off"
+          [attr.aria-invalid]="showError('imageUrl')"
+          aria-describedby="booster-image-hint"
+        />
+        <p class="field__hint" id="booster-image-hint">
+          @if (showError('imageUrl')) {
+            <span class="field__error">Une URL http(s) valide est obligatoire.</span>
+          }
+        </p>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="booster-from">Disponible à partir du</label>
+          <input
+            id="booster-from"
+            type="datetime-local"
+            formControlName="availableFrom"
+            [attr.aria-invalid]="showError('availableFrom')"
+          />
+        </div>
+
+        <div class="field">
+          <label for="booster-until">Disponible jusqu'au</label>
+          <input
+            id="booster-until"
+            type="datetime-local"
+            formControlName="availableUntil"
+            [attr.aria-invalid]="showError('availableUntil') || showRangeError()"
+            aria-describedby="booster-until-hint"
+          />
+          <p class="field__hint" id="booster-until-hint">
+            @if (showRangeError()) {
+              <span class="field__error">La fin doit suivre le début.</span>
+            }
+          </p>
+        </div>
+      </div>
+
+      <label class="switch">
+        <input type="checkbox" formControlName="isActive" />
+        <span>Booster actif (visible par les joueurs)</span>
+      </label>
+    </div>
+
+    <footer class="dialog__actions">
+      <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="close()">
+        Annuler
+      </button>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        @if (saving()) {
+          <app-icon name="refresh" [size]="16" class="spin" />
+        }
+        {{ isEdit() ? 'Enregistrer' : 'Créer le booster' }}
+      </button>
+    </footer>
+  </form>
+</dialog>

@@ -1,0 +1,35 @@
+fragment BoosterItem on BoosterEntity {
+  id
+  name
+  type
+  price
+  imageUrl
+  numberOfCards
+  availableFrom
+  availableUntil
+  isActive
+  createdAt
+  updatedAt
+}
+
+query BoostersList {
+  boosters {
+    ...BoosterItem
+  }
+}
+
+mutation CreateBooster($input: CreateBoosterInput!) {
+  createBooster(input: $input) {
+    ...BoosterItem
+  }
+}
+
+mutation UpdateBooster($id: ID!, $input: UpdateBoosterInput!) {
+  updateBooster(id: $id, input: $input) {
+    ...BoosterItem
+  }
+}
+
+mutation RemoveBooster($id: ID!) {
+  removeBooster(id: $id)
+}
