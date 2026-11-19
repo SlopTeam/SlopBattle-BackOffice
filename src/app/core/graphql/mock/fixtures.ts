@@ -1,4 +1,5 @@
-import type { CardItemFragment } from '../generated/graphql';
+import type { CardItemFragment, RarityItemFragment } from '../generated/graphql';
+import { RARITIES } from '../../rarity';
 
 /** Compte du mode mock (environment.mockApi). */
 export const MOCK_ACCOUNT = {
@@ -41,6 +42,18 @@ export const MOCK_TYPES = [
   { id: '2', name: 'Défense' },
   { id: '3', name: 'Soutien' },
 ];
+
+/** Raretés de départ (mêmes ids que ceux supposés par core/rarity.ts). */
+export const MOCK_RARITIES: RarityItemFragment[] = RARITIES.map((rarity, i) => {
+  const date = new Date(Date.UTC(2026, 9, 1)).toISOString();
+  return {
+    id: String(i + 1),
+    name: rarity.label,
+    sortOrder: i + 1,
+    createdAt: date,
+    updatedAt: date,
+  };
+});
 
 /** Cartes de départ. Le mock les copie dans un store modifiable par les mutations. */
 export const MOCK_CARDS: CardItemFragment[] = CARDS.map(([title, rarityId], i) => {

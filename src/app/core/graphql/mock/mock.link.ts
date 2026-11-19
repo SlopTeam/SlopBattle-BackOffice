@@ -1,7 +1,14 @@
 import { ApolloLink } from '@apollo/client';
 import { Observable } from 'rxjs';
-import type { CardItemFragment, CreateCardInput, UpdateCardInput } from '../generated/graphql';
-import { MOCK_ACCOUNT, MOCK_CARDS, MOCK_CATEGORIES, MOCK_TYPES } from './fixtures';
+import type {
+  CardItemFragment,
+  CreateCardInput,
+  CreateRarityInput,
+  RarityItemFragment,
+  UpdateCardInput,
+  UpdateRarityInput,
+} from '../generated/graphql';
+import { MOCK_ACCOUNT, MOCK_CARDS, MOCK_CATEGORIES, MOCK_RARITIES, MOCK_TYPES } from './fixtures';
 
 type Resolver = (variables: Record<string, unknown>) => Record<string, unknown>;
 
@@ -20,6 +27,14 @@ const adminMe = { id: MOCK_ACCOUNT.id, email: MOCK_ACCOUNT.email };
 /** Store en mémoire : les mutations le modifient jusqu'au rechargement de la page. */
 let cards: CardItemFragment[] = structuredClone(MOCK_CARDS);
 let nextCardId = cards.length + 1;
+let rarities: RarityItemFragment[] = structuredClone(MOCK_RARITIES);
+let nextRarityId = rarities.length + 1;
+
+function findRarity(id: unknown): RarityItemFragment {
+  const rarity = rarities.find((r) => r.id === String(id));
+  if (!rarity) throw new MockError(`Rareté ${id} introuvable`);
+  return rarity;
+}
 
 function findCard(id: unknown): CardItemFragment {
   const card = cards.find((c) => c.id === String(id));
@@ -98,6 +113,40 @@ const RESOLVERS: Record<string, Resolver> = {
     const card = findCard(variables['id']);
     cards = cards.filter((c) => c !== card);
     return { removeCard: true };
+  },
+  RaritiesList: () => ({ rarities: rarities.map((r) => typed('RarityEntity', r)) }),
+  CreateRarity: (variables) => {
+    const input = variables['input'] as CreateRarityInput;
+    const now = new Date().toISOString();
+    const rarity: RarityItemFragment = {
+      id: String(nextRarityId++),
+      name: input.name,
+      sortOrder: input.sortOrder ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    rarities = [...rarities, rarity];
+    return { createRarity: typed('RarityEntity', rarity) };
+  },
+  UpdateRarity: (variables) => {
+    const input = variables['input'] as UpdateRarityInput;
+    const current = findRarity(variables['id']);
+    const rarity: RarityItemFragment = {
+      ...current,
+      name: input.name ?? current.name,
+      sortOrder: input.sortOrder ?? current.sortOrder,
+      updatedAt: new Date().toISOString(),
+    };
+    rarities = rarities.map((r) => (r.id === rarity.id ? rarity : r));
+    return { updateRarity: typed('RarityEntity', rarity) };
+  },
+  RemoveRarity: (variables) => {
+    const rarity = findRarity(variables['id']);
+    if (cards.some((c) => c.rarity.id === rarity.id)) {
+      throw new MockError(`La rareté « ${rarity.name} » est utilisée par des cartes`);
+    }
+    rarities = rarities.filter((r) => r !== rarity);
+    return { removeRarity: true };
   },
 };
 

@@ -23,12 +23,16 @@ export const routes: Routes = [
         title: 'Cartes · Slop Battle BO',
         loadComponent: () => import('./features/cards/cards').then((m) => m.CardsPage),
       },
+      {
+        path: 'rarities',
+        title: 'Raretés · Slop Battle BO',
+        loadComponent: () => import('./features/rarities/rarities').then((m) => m.RaritiesPage),
+      },
       // Sections prévues : la sidebar y mène déjà, la page indique que c'est à venir.
       ...[
         { path: 'boosters', label: 'Boosters' },
         { path: 'categories', label: 'Catégories' },
         { path: 'types', label: 'Types' },
-        { path: 'rarities', label: 'Raretés' },
         { path: 'players', label: 'Joueurs' },
       ].map(({ path, label }) => ({
         path,

@@ -92,6 +92,12 @@ export type CardCollection = {
   userId: Scalars['ID']['output'];
 };
 
+export type CardSort =
+  | 'NEWEST'
+  | 'RARITY_DESC'
+  | 'TITLE_ASC'
+  | 'TITLE_DESC';
+
 export type CardTypeEntity = {
   __typename?: 'CardTypeEntity';
   createdAt: Scalars['DateTime']['output'];
@@ -103,7 +109,21 @@ export type CardTypeEntity = {
 export type CardsFilterInput = {
   categoryIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   rarityId?: InputMaybe<Scalars['Int']['input']>;
+  /** Case-insensitive substring of the title */
+  search?: InputMaybe<Scalars['String']['input']>;
   typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type CardsPage = {
+  __typename?: 'CardsPage';
+  items: Array<Card>;
+  /** 1-based */
+  page: Scalars['Int']['output'];
+  /** At least 1, even when there is no card */
+  pageCount: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  /** Cards matching the filter, all pages */
+  total: Scalars['Int']['output'];
 };
 
 export type CategoryEntity = {
@@ -358,6 +378,8 @@ export type Query = {
   cardType: CardTypeEntity;
   cardTypes: Array<CardTypeEntity>;
   cards: Array<Card>;
+  /** One page of cards; pageSize is clamped to 1..100 */
+  cardsPage: CardsPage;
   categories: Array<CategoryEntity>;
   category: CategoryEntity;
   me: CurrentUserModel;
@@ -390,7 +412,25 @@ export type QueryCardsArgs = {
 };
 
 
+export type QueryCardsPageArgs = {
+  filter?: InputMaybe<CardsFilterInput>;
+  page?: Scalars['Int']['input'];
+  pageSize?: Scalars['Int']['input'];
+  sort?: CardSort;
+};
+
+
 export type QueryCategoryArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryMyCardCollectionArgs = {
+  filter?: InputMaybe<CardsFilterInput>;
+};
+
+
+export type QueryRarityArgs = {
   id: Scalars['ID']['input'];
 };
 

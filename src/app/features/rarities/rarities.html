@@ -1,0 +1,113 @@
+<header class="page-head">
+  <div>
+    <h1>Raretés</h1>
+    <p class="subtitle">
+      @if (loading()) {
+        Chargement des raretés…
+      } @else {
+        {{ total() }} rareté{{ total() > 1 ? 's' : '' }}
+      }
+    </p>
+  </div>
+  <button type="button" class="btn btn--primary" (click)="editing.set(null)">
+    <app-icon name="plus" [size]="16" />
+    Nouvelle rareté
+  </button>
+</header>
+
+<section class="panel" aria-label="Liste des raretés" [attr.aria-busy]="loading()">
+  @if (rarities()?.length) {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Nom</th>
+            <th scope="col">Ordre</th>
+            <th scope="col">Modifiée le</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rarity of rarities(); track rarity.id) {
+            <tr>
+              <td>
+                <strong>{{ rarity.name }}</strong>
+              </td>
+              <td>
+                @if (rarity.sortOrder !== null) {
+                  {{ rarity.sortOrder }}
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td class="nowrap">{{ rarity.updatedAt | date: 'd MMM y, HH:mm' }}</td>
+              <td>
+                <span class="actions">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Modifier ' + rarity.name"
+                    title="Modifier"
+                    (click)="editing.set(rarity)"
+                  >
+                    <app-icon name="pencil" [size]="18" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn--danger"
+                    [attr.aria-label]="'Supprimer ' + rarity.name"
+                    title="Supprimer"
+                    (click)="deleting.set(rarity)"
+                  >
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (loading()) {
+    <ul class="skeleton" aria-hidden="true">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <li></li>
+      }
+    </ul>
+  } @else if (failed()) {
+    <div class="empty">
+      <p>Impossible de charger les raretés.</p>
+      <button type="button" class="btn btn--secondary" (click)="retry()">
+        <app-icon name="refresh" [size]="16" />
+        Réessayer
+      </button>
+    </div>
+  } @else {
+    <div class="empty">
+      <p>Aucune rareté pour l'instant.</p>
+      <button type="button" class="btn btn--primary" (click)="editing.set(null)">
+        <app-icon name="plus" [size]="16" />
+        Créer la première rareté
+      </button>
+    </div>
+  }
+</section>
+
+@if (editing() !== undefined) {
+  <app-rarity-form-dialog
+    [rarity]="editing() ?? null"
+    (saved)="editing.set(undefined)"
+    (closed)="editing.set(undefined)"
+  />
+}
+
+@if (deleting(); as rarity) {
+  <app-confirm-dialog
+    heading="Supprimer cette rareté ?"
+    [message]="'« ' + rarity.name + ' » sera supprimée. Cette action est définitive.'"
+    confirmLabel="Supprimer"
+    [busy]="removing()"
+    (confirmed)="confirmRemove()"
+    (cancelled)="deleting.set(undefined)"
+  />
+}
