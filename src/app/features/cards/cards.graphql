@@ -56,3 +56,10 @@ mutation UpdateCard($id: ID!, $input: UpdateCardInput!) {
 mutation RemoveCard($id: ID!) {
   removeCard(id: $id)
 }
+
+mutation UploadMedia($input: UploadMediaInput!) {
+  uploadMedia(input: $input) {
+    id
+    url
+  }
+}

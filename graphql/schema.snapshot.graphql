@@ -59,7 +59,7 @@ type Card {
   description: String
   id: ID!
 
-  """CDN link"""
+  """URL of the uploaded image, or the legacy external link"""
   imageUrl: String!
   rarity: RarityEntity!
   title: String!
@@ -72,6 +72,13 @@ type CardCollection {
   userId: ID!
 }
 
+enum CardSort {
+  NEWEST
+  RARITY_DESC
+  TITLE_ASC
+  TITLE_DESC
+}
+
 type CardTypeEntity {
   createdAt: DateTime!
   id: ID!
@@ -82,7 +89,24 @@ type CardTypeEntity {
 input CardsFilterInput {
   categoryIds: [Int!]
   rarityId: Int
+
+  """Case-insensitive substring of the title"""
+  search: String
   typeIds: [Int!]
+}
+
+type CardsPage {
+  items: [Card!]!
+
+  """1-based"""
+  page: Int!
+
+  """At least 1, even when there is no card"""
+  pageCount: Int!
+  pageSize: Int!
+
+  """Cards matching the filter, all pages"""
+  total: Int!
 }
 
 type CategoryEntity {
@@ -114,7 +138,12 @@ input CreateBoosterInput {
 input CreateCardInput {
   categoryIds: [Int!]
   description: String
-  imageUrl: String!
+
+  """Legacy external image link, used when mediaId is not given"""
+  imageUrl: String
+
+  """Image uploaded with uploadMedia; replaces imageUrl"""
+  mediaId: Int
   rarityId: Int!
   title: String!
   typeIds: [Int!]
@@ -148,6 +177,17 @@ input LoginInput {
   password: String!
 }
 
+type Media {
+  createdAt: DateTime!
+  id: ID!
+  mimeType: String!
+
+  """Size in bytes"""
+  size: Int!
+  updatedAt: DateTime!
+  url: String!
+}
+
 type Mutation {
   addCardToBooster(input: AddCardToBoosterInput!): BoosterCardsEntity!
   addCardsInCollection(input: UpdateUserCardsInput!): [UserCardsEntity!]!
@@ -177,6 +217,11 @@ type Mutation {
   updateCategory(id: ID!, input: UpdateCategoryInput!): CategoryEntity!
   updateMyProfile(input: UpdateUserProfileInput!): UserProfileModel!
   updateRarity(id: ID!, input: UpdateRarityInput!): RarityEntity!
+
+  """
+  Stores an image (PNG, JPEG or WebP, 2 MB max); pass its id as mediaId to createCard/updateCard
+  """
+  uploadMedia(input: UploadMediaInput!): Media!
 }
 
 type PublicUserModel {
@@ -195,6 +240,9 @@ type Query {
   cardType(id: ID!): CardTypeEntity!
   cardTypes: [CardTypeEntity!]!
   cards(filter: CardsFilterInput): [Card!]!
+
+  """One page of cards; pageSize is clamped to 1..100"""
+  cardsPage(filter: CardsFilterInput, page: Int! = 1, pageSize: Int! = 20, sort: CardSort! = TITLE_ASC): CardsPage!
   categories: [CategoryEntity!]!
   category(id: ID!): CategoryEntity!
   me: CurrentUserModel!
@@ -242,7 +290,12 @@ input UpdateBoosterRarityInput {
 input UpdateCardInput {
   categoryIds: [Int!]
   description: String
+
+  """Legacy external image link, used when mediaId is not given"""
   imageUrl: String
+
+  """Image uploaded with uploadMedia; replaces imageUrl"""
+  mediaId: Int
   rarityId: Int
   title: String
   typeIds: [Int!]
@@ -268,6 +321,14 @@ input UpdateUserCardsInput {
 input UpdateUserProfileInput {
   avatarUrl: String
   username: String
+}
+
+input UploadMediaInput {
+  """File content, base64-encoded (2 MB max once decoded)"""
+  data: String!
+
+  """image/png, image/jpeg or image/webp"""
+  mimeType: String!
 }
 
 type UserCardsEntity {

@@ -30,6 +30,16 @@ describe('CardsPage (API mockée)', () => {
     input.dispatchEvent(new Event('input'));
   }
 
+  /** Simule le choix d'un fichier dans le champ image (files est en lecture seule). */
+  function pickFile(file: File): void {
+    const input = query<HTMLInputElement>('#card-image');
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+  }
+
+  const png = () =>
+    new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'glorbo.png', { type: 'image/png' });
+
   beforeAll(() => {
     // jsdom n'implémente pas les modales natives.
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -78,13 +88,29 @@ describe('CardsPage (API mockée)', () => {
     expect(host.textContent).toContain('Le titre est obligatoire.');
 
     type(query<HTMLInputElement>('#card-title'), 'Glorbo Fruttodrillo');
-    type(query<HTMLInputElement>('#card-image'), 'https://cdn.example.com/glorbo.png');
+    expect(host.textContent).toContain('Une image est obligatoire.');
+    pickFile(png());
+    await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
     query<HTMLFormElement>('app-card-form-dialog form').dispatchEvent(new Event('submit'));
 
     await settle(() => !host.querySelector('app-card-form-dialog'));
     await settle(() => rows().length === MOCK_CARDS.length + 1);
     expect(rows()[0].textContent).toContain('Glorbo Fruttodrillo');
     expect(success).toHaveBeenCalledWith('Carte créée', expect.stringContaining('Glorbo'));
+  });
+
+  it('refuses an image of the wrong format or too large, before sending it', async () => {
+    buttonByText('Nouvelle carte').click();
+    await settle(() => !!host.querySelector('#card-image'));
+
+    pickFile(new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Format accepté : PNG, JPEG ou WebP.');
+
+    pickFile(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
+    fixture.detectChanges();
+    expect(host.textContent).toContain("L'image doit faire au plus 2 Mo.");
+    expect(host.querySelector('.preview img')).toBeNull();
   });
 
   it('changes the rarity of a card from the form', async () => {
@@ -104,6 +130,21 @@ describe('CardsPage (API mockée)', () => {
         (row) => row.textContent?.includes('Trippi Troppi') && row.textContent.includes('Ascended'),
       ),
     );
+  });
+
+  it('replaces a broken image from the edit form', async () => {
+    const row = () => [...rows()].find((r) => r.textContent?.includes('Trippi Troppi'))!;
+    row().querySelector('img')!.dispatchEvent(new Event('error'));
+    await settle(() => !!row().querySelector('.thumb--empty'));
+
+    query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
+    await settle(() => !!host.querySelector('#card-image'));
+    pickFile(png());
+    await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
+    query<HTMLFormElement>('app-card-form-dialog form').dispatchEvent(new Event('submit'));
+
+    await settle(() => !host.querySelector('app-card-form-dialog'));
+    await settle(() => !!row().querySelector('img[src^="data:image/png;base64,"]'));
   });
 
   it('removes a card after confirmation', async () => {

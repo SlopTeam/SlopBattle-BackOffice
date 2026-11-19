@@ -63,7 +63,7 @@
             <tr>
               <td>
                 <span class="card-cell">
-                  @if (brokenImages().has(card.id)) {
+                  @if (brokenImages().has(card.imageUrl)) {
                     <span
                       class="thumb thumb--empty"
                       [attr.data-rarity]="card.rarityCode"
@@ -80,7 +80,7 @@
                       height="56"
                       loading="lazy"
                       [attr.data-rarity]="card.rarityCode"
-                      (error)="markBroken(card.id)"
+                      (error)="markBroken(card.imageUrl)"
                     />
                   }
                   <span>

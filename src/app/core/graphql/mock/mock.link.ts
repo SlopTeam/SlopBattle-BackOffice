@@ -7,6 +7,7 @@ import type {
   RarityItemFragment,
   UpdateCardInput,
   UpdateRarityInput,
+  UploadMediaInput,
 } from '../generated/graphql';
 import { MOCK_ACCOUNT, MOCK_CARDS, MOCK_CATEGORIES, MOCK_RARITIES, MOCK_TYPES } from './fixtures';
 
@@ -29,6 +30,8 @@ let cards: CardItemFragment[] = structuredClone(MOCK_CARDS);
 let nextCardId = cards.length + 1;
 let rarities: RarityItemFragment[] = structuredClone(MOCK_RARITIES);
 let nextRarityId = rarities.length + 1;
+/** Images « envoyées » : gardées en data URL, l'API les servirait sous /media. */
+const medias = new Map<string, string>();
 
 function findRarity(id: unknown): RarityItemFragment {
   const rarity = rarities.find((r) => r.id === String(id));
@@ -40,6 +43,12 @@ function findCard(id: unknown): CardItemFragment {
   const card = cards.find((c) => c.id === String(id));
   if (!card) throw new MockError(`Carte ${id} introuvable`);
   return card;
+}
+
+function findMedia(id: unknown): string {
+  const url = medias.get(String(id));
+  if (!url) throw new MockError(`Image ${id} introuvable`);
+  return url;
 }
 
 function rarityRef({ id, name }: RarityItemFragment): CardItemFragment['rarity'] {
@@ -66,7 +75,7 @@ function applyInput(card: CardItemFragment, input: UpdateCardInput): CardItemFra
     ...card,
     title: input.title ?? card.title,
     description: input.description === undefined ? card.description : input.description,
-    imageUrl: input.imageUrl ?? card.imageUrl,
+    imageUrl: input.mediaId ? findMedia(input.mediaId) : (input.imageUrl ?? card.imageUrl),
     rarity: input.rarityId ? rarityRef(findRarity(input.rarityId)) : card.rarity,
     categories: input.categoryIds ? pick(MOCK_CATEGORIES, input.categoryIds) : card.categories,
     types: input.typeIds ? pick(MOCK_TYPES, input.typeIds) : card.types,
@@ -121,6 +130,12 @@ const RESOLVERS: Record<string, Resolver> = {
     const card = findCard(variables['id']);
     cards = cards.filter((c) => c !== card);
     return { removeCard: true };
+  },
+  UploadMedia: (variables) => {
+    const { data, mimeType } = variables['input'] as UploadMediaInput;
+    const id = String(medias.size + 1);
+    medias.set(id, `data:${mimeType};base64,${data}`);
+    return { uploadMedia: typed('Media', { id, url: medias.get(id) }) };
   },
   RaritiesList: () => ({ rarities: rarities.map((r) => typed('RarityEntity', r)) }),
   CreateRarity: (variables) => {
