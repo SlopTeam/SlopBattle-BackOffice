@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { debounceTime, firstValueFrom, map } from 'rxjs';
 import {
@@ -21,7 +22,7 @@ function normalize(value: string): string {
 
 @Component({
   selector: 'app-boosters-page',
-  imports: [ReactiveFormsModule, DatePipe, Icon, BoosterFormDialog, ConfirmDialog],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, Icon, BoosterFormDialog, ConfirmDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './boosters.html',
   styleUrl: './boosters.scss',
