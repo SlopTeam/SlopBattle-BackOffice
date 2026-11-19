@@ -64,7 +64,7 @@ export class CardsPage {
     return RARITIES.map((rarity, index) => ({
       ...rarity,
       id: index + 1,
-      count: cards.filter((card) => card.rarityId === index + 1).length,
+      count: cards.filter((card) => Number(card.rarity.id) === index + 1).length,
     }));
   });
 
@@ -72,10 +72,13 @@ export class CardsPage {
     const term = this.searchTerm();
     const rarityId = this.rarityFilter();
     return (this.cards() ?? [])
-      .filter((card) => rarityId === null || card.rarityId === rarityId)
+      .filter((card) => rarityId === null || Number(card.rarity.id) === rarityId)
       .filter((card) => !term || normalize(card.title).includes(term))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((card) => ({ ...card, rarity: rarityById(card.rarityId) }));
+      .map((card) => {
+        const rarityId = Number(card.rarity.id);
+        return { ...card, rarityStyle: rarityById(rarityId) };
+      });
   });
 
   protected readonly hasFilters = computed(

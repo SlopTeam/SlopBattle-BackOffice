@@ -3,7 +3,9 @@ query DashboardCards {
     id
     title
     imageUrl
-    rarityId
+    rarity {
+      id
+    }
     createdAt
     categories {
       id

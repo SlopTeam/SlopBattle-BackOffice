@@ -50,7 +50,7 @@ export const MOCK_CARDS: CardItemFragment[] = CARDS.map(([title, rarityId], i) =
     title,
     description: i % 2 === 0 ? `${title}, star incontestée du brainrot italien.` : null,
     imageUrl: placeholder(rarityId),
-    rarityId,
+    rarity: { id: String(rarityId) },
     createdAt,
     updatedAt: createdAt,
     categories: i % 3 === 0 ? MOCK_CATEGORIES.slice(0, 2) : MOCK_CATEGORIES.slice(0, 1),

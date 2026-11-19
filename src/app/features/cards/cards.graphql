@@ -3,7 +3,9 @@ fragment CardItem on Card {
   title
   description
   imageUrl
-  rarityId
+  rarity {
+    id
+  }
   createdAt
   updatedAt
   categories {

@@ -37,7 +37,7 @@ export class DashboardPage {
     const cards = this.cards() ?? [];
     return RARITIES.map((rarity, index) => ({
       ...rarity,
-      count: cards.filter((card) => card.rarityId === index + 1).length,
+      count: cards.filter((card) => Number(card.rarity.id) === index + 1).length,
     }));
   });
 
@@ -45,7 +45,10 @@ export class DashboardPage {
     [...(this.cards() ?? [])]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, RECENT_CARDS)
-      .map((card) => ({ ...card, rarity: rarityById(card.rarityId) })),
+      .map((card) => {
+        const rarityId = Number(card.rarity.id);
+        return { ...card, rarityStyle: rarityById(rarityId) };
+      }),
   );
 
   protected async refresh(): Promise<void> {

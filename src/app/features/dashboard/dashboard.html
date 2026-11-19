@@ -83,8 +83,8 @@
                 </span>
               </td>
               <td>
-                <span class="rarity-badge" [attr.data-rarity]="card.rarity?.code">
-                  {{ card.rarity?.label ?? 'Rareté ' + card.rarityId }}
+                <span class="rarity-badge" [attr.data-rarity]="card.rarityStyle?.code">
+                  {{ card.rarityStyle?.label ?? 'Rareté ' + card.rarity.id }}
                 </span>
               </td>
               <td>{{ card.createdAt | date: 'd MMM y' }}</td>

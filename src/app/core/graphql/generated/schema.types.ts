@@ -12,6 +12,19 @@ export type Scalars = {
   DateTime: { input: string; output: string; }
 };
 
+export type AddCardToBoosterInput = {
+  boosterId: Scalars['Int']['input'];
+  cardId: Scalars['Int']['input'];
+  dropRate: Scalars['Int']['input'];
+  isBanner: Scalars['Boolean']['input'];
+};
+
+export type AddRarityToBoosterInput = {
+  boosterId: Scalars['Int']['input'];
+  dropRate: Scalars['Int']['input'];
+  rarityId: Scalars['Int']['input'];
+};
+
 export type AdminModel = {
   __typename?: 'AdminModel';
   email: Scalars['String']['output'];
@@ -23,6 +36,42 @@ export type AuthPayload = {
   access_token: Scalars['String']['output'];
 };
 
+export type BoosterCardsEntity = {
+  __typename?: 'BoosterCardsEntity';
+  card: Card;
+  createdAt: Scalars['DateTime']['output'];
+  dropRate: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+  isBanner: Scalars['Boolean']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type BoosterEntity = {
+  __typename?: 'BoosterEntity';
+  availableFrom: Scalars['DateTime']['output'];
+  availableUntil: Scalars['DateTime']['output'];
+  cards: Array<BoosterCardsEntity>;
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  imageUrl: Scalars['String']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  numberOfCards: Scalars['Int']['output'];
+  price: Scalars['Int']['output'];
+  rarities: Array<BoosterRarityEntity>;
+  type: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type BoosterRarityEntity = {
+  __typename?: 'BoosterRarityEntity';
+  createdAt: Scalars['DateTime']['output'];
+  dropRate: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+  rarity: RarityEntity;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type Card = {
   __typename?: 'Card';
   categories: Array<CategoryEntity>;
@@ -31,7 +80,7 @@ export type Card = {
   id: Scalars['ID']['output'];
   /** CDN link */
   imageUrl: Scalars['String']['output'];
-  rarityId: Scalars['Int']['output'];
+  rarity: RarityEntity;
   title: Scalars['String']['output'];
   types: Array<CardTypeEntity>;
   updatedAt: Scalars['DateTime']['output'];
@@ -73,6 +122,17 @@ export type CollectionCard = {
   quantity: Scalars['Float']['output'];
 };
 
+export type CreateBoosterInput = {
+  availableFrom: Scalars['DateTime']['input'];
+  availableUntil: Scalars['DateTime']['input'];
+  imageUrl: Scalars['String']['input'];
+  isActive: Scalars['Boolean']['input'];
+  name: Scalars['String']['input'];
+  numberOfCards: Scalars['Int']['input'];
+  price: Scalars['Int']['input'];
+  type: Scalars['String']['input'];
+};
+
 export type CreateCardInput = {
   categoryIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -90,6 +150,11 @@ export type CreateCategoryInput = {
   name: Scalars['String']['input'];
 };
 
+export type CreateRarityInput = {
+  name: Scalars['String']['input'];
+  sortOrder?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type CurrentUserModel = {
   __typename?: 'CurrentUserModel';
   email: Scalars['String']['output'];
@@ -103,22 +168,39 @@ export type LoginInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  addCardToBooster: BoosterCardsEntity;
   addCardsInCollection: Array<UserCardsEntity>;
+  addRarityToBooster: BoosterRarityEntity;
   adminLogin: AuthPayload;
+  createBooster: BoosterEntity;
   createCard: Card;
   createCardType: CardTypeEntity;
   createCategory: CategoryEntity;
+  createRarity: RarityEntity;
   deleteMyAccount: Scalars['Boolean']['output'];
   login: AuthPayload;
   register: AuthPayload;
+  removeBooster: Scalars['Boolean']['output'];
   removeCard: Scalars['Boolean']['output'];
+  removeCardFromBooster: Scalars['Boolean']['output'];
   removeCardType: Scalars['Boolean']['output'];
   removeCardsFromCollection: Array<UserCardsEntity>;
   removeCategory: Scalars['Boolean']['output'];
+  removeRarity: Scalars['Boolean']['output'];
+  removeRarityFromBooster: Scalars['Boolean']['output'];
+  updateBooster: BoosterEntity;
+  updateBoosterCard: BoosterCardsEntity;
+  updateBoosterRarity: BoosterRarityEntity;
   updateCard: Card;
   updateCardType: CardTypeEntity;
   updateCategory: CategoryEntity;
   updateMyProfile: UserProfileModel;
+  updateRarity: RarityEntity;
+};
+
+
+export type MutationAddCardToBoosterArgs = {
+  input: AddCardToBoosterInput;
 };
 
 
@@ -127,8 +209,18 @@ export type MutationAddCardsInCollectionArgs = {
 };
 
 
+export type MutationAddRarityToBoosterArgs = {
+  input: AddRarityToBoosterInput;
+};
+
+
 export type MutationAdminLoginArgs = {
   input: LoginInput;
+};
+
+
+export type MutationCreateBoosterArgs = {
+  input: CreateBoosterInput;
 };
 
 
@@ -147,6 +239,11 @@ export type MutationCreateCategoryArgs = {
 };
 
 
+export type MutationCreateRarityArgs = {
+  input: CreateRarityInput;
+};
+
+
 export type MutationLoginArgs = {
   input: LoginInput;
 };
@@ -157,7 +254,17 @@ export type MutationRegisterArgs = {
 };
 
 
+export type MutationRemoveBoosterArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationRemoveCardArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveCardFromBoosterArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -174,6 +281,34 @@ export type MutationRemoveCardsFromCollectionArgs = {
 
 export type MutationRemoveCategoryArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveRarityArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveRarityFromBoosterArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationUpdateBoosterArgs = {
+  id: Scalars['ID']['input'];
+  input: UpdateBoosterInput;
+};
+
+
+export type MutationUpdateBoosterCardArgs = {
+  id: Scalars['ID']['input'];
+  input: UpdateBoosterCardInput;
+};
+
+
+export type MutationUpdateBoosterRarityArgs = {
+  id: Scalars['ID']['input'];
+  input: UpdateBoosterRarityInput;
 };
 
 
@@ -199,6 +334,12 @@ export type MutationUpdateMyProfileArgs = {
   input: UpdateUserProfileInput;
 };
 
+
+export type MutationUpdateRarityArgs = {
+  id: Scalars['ID']['input'];
+  input: UpdateRarityInput;
+};
+
 export type PublicUserModel = {
   __typename?: 'PublicUserModel';
   avatarUrl?: Maybe<Scalars['String']['output']>;
@@ -211,6 +352,8 @@ export type PublicUserModel = {
 export type Query = {
   __typename?: 'Query';
   adminMe: AdminModel;
+  booster: BoosterEntity;
+  boosters: Array<BoosterEntity>;
   card: Card;
   cardType: CardTypeEntity;
   cardTypes: Array<CardTypeEntity>;
@@ -220,8 +363,15 @@ export type Query = {
   me: CurrentUserModel;
   myCardCollection: CardCollection;
   myProfile: UserProfileModel;
+  rarities: Array<RarityEntity>;
+  rarity: RarityEntity;
   user: PublicUserModel;
   users: Array<PublicUserModel>;
+};
+
+
+export type QueryBoosterArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -245,11 +395,6 @@ export type QueryCategoryArgs = {
 };
 
 
-export type QueryMyCardCollectionArgs = {
-  filter?: InputMaybe<CardsFilterInput>;
-};
-
-
 export type QueryUserArgs = {
   id: Scalars['Int']['input'];
 };
@@ -260,9 +405,38 @@ export type QueryUsersArgs = {
   offset?: Scalars['Int']['input'];
 };
 
+export type RarityEntity = {
+  __typename?: 'RarityEntity';
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  sortOrder?: Maybe<Scalars['Int']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
 export type RegisterInput = {
   email: Scalars['String']['input'];
   password: Scalars['String']['input'];
+};
+
+export type UpdateBoosterCardInput = {
+  dropRate?: InputMaybe<Scalars['Int']['input']>;
+  isBanner?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type UpdateBoosterInput = {
+  availableFrom?: InputMaybe<Scalars['DateTime']['input']>;
+  availableUntil?: InputMaybe<Scalars['DateTime']['input']>;
+  imageUrl?: InputMaybe<Scalars['String']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  numberOfCards?: InputMaybe<Scalars['Int']['input']>;
+  price?: InputMaybe<Scalars['Int']['input']>;
+  type?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateBoosterRarityInput = {
+  dropRate?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type UpdateCardInput = {
@@ -280,6 +454,11 @@ export type UpdateCardTypeInput = {
 
 export type UpdateCategoryInput = {
   name?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateRarityInput = {
+  name?: InputMaybe<Scalars['String']['input']>;
+  sortOrder?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type UpdateUserCardsInput = {

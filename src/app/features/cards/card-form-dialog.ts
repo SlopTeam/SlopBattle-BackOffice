@@ -100,7 +100,7 @@ export class CardFormDialog {
           title: card.title,
           description: card.description ?? '',
           imageUrl: card.imageUrl,
-          rarityId: card.rarityId,
+          rarityId: Number(card.rarity.id),
           categoryIds: card.categories.map((c) => c.id),
           typeIds: card.types.map((t) => t.id),
         });
