@@ -31,7 +31,7 @@ let nextCardId = cards.length + 1;
 let rarities: RarityItemFragment[] = structuredClone(MOCK_RARITIES);
 let nextRarityId = rarities.length + 1;
 /** Images « envoyées » : gardées en data URL, l'API les servirait sous /media. */
-const medias = new Map<string, string>();
+const medias = new Map<string, { url: string; createdAt: string }>();
 
 function findRarity(id: unknown): RarityItemFragment {
   const rarity = rarities.find((r) => r.id === String(id));
@@ -46,9 +46,9 @@ function findCard(id: unknown): CardItemFragment {
 }
 
 function findMedia(id: unknown): string {
-  const url = medias.get(String(id));
-  if (!url) throw new MockError(`Image ${id} introuvable`);
-  return url;
+  const media = medias.get(String(id));
+  if (!media) throw new MockError(`Image ${id} introuvable`);
+  return media.url;
 }
 
 function rarityRef({ id, name }: RarityItemFragment): CardItemFragment['rarity'] {
@@ -134,9 +134,13 @@ const RESOLVERS: Record<string, Resolver> = {
   UploadMedia: (variables) => {
     const { data, mimeType } = variables['input'] as UploadMediaInput;
     const id = String(medias.size + 1);
-    medias.set(id, `data:${mimeType};base64,${data}`);
-    return { uploadMedia: typed('Media', { id, url: medias.get(id) }) };
+    const media = { url: `data:${mimeType};base64,${data}`, createdAt: new Date().toISOString() };
+    medias.set(id, media);
+    return { uploadMedia: typed('Media', { id, url: media.url }) };
   },
+  MediaGallery: () => ({
+    medias: [...medias].reverse().map(([id, media]) => typed('Media', { id, ...media })),
+  }),
   RaritiesList: () => ({ rarities: rarities.map((r) => typed('RarityEntity', r)) }),
   CreateRarity: (variables) => {
     const input = variables['input'] as CreateRarityInput;

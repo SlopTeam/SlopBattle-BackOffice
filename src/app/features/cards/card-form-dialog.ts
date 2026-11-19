@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,11 +18,13 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
   CreateCardDocument,
+  MediaGalleryDocument,
   UpdateCardDocument,
   UploadMediaDocument,
   type CardFormOptionsQuery,
   type CardItemFragment,
   type CreateCardInput,
+  type MediaGalleryQuery,
 } from '../../core/graphql/generated/graphql';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { toRarityOptions } from '../../core/rarity';
@@ -36,6 +39,7 @@ export const IMAGE_MAX_SIZE = 2 * 1024 * 1024;
 type Option = { id: string; name: string };
 /** Image affichée : mediaId vaut null tant que la carte garde son image actuelle. */
 type CardImage = { url: string; mediaId: string | null };
+type GalleryItem = MediaGalleryQuery['medias'][number];
 
 /** Contenu du fichier en base64, sans le préfixe `data:<type>;base64,`. */
 function readAsBase64(file: File): Promise<string> {
@@ -50,7 +54,7 @@ function readAsBase64(file: File): Promise<string> {
 /** Formulaire de création (card = null) ou d'édition d'une carte, dans un <dialog> natif. */
 @Component({
   selector: 'app-card-form-dialog',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, DatePipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './card-form-dialog.html',
   styleUrl: './card-form-dialog.scss',
@@ -95,6 +99,10 @@ export class CardFormDialog {
   protected readonly imageBroken = signal(false);
   protected readonly uploading = signal(false);
   protected readonly imageError = signal('');
+  protected readonly galleryOpen = signal(false);
+  protected readonly galleryLoading = signal(false);
+  protected readonly gallery = signal<GalleryItem[]>([]);
+  protected readonly pickedMediaId = computed(() => this.values().image?.mediaId ?? null);
 
   protected readonly preview = computed(() => {
     const values = this.values();
@@ -108,6 +116,9 @@ export class CardFormDialog {
   protected readonly descriptionLength = computed(() => this.values().description?.length ?? 0);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly galleryButton =
+    viewChild.required<ElementRef<HTMLButtonElement>>('galleryButton');
 
   constructor() {
     // Création : présélectionne la première rareté dès que la liste est chargée.
@@ -184,6 +195,37 @@ export class CardFormDialog {
     } finally {
       this.uploading.set(false);
     }
+  }
+
+  /** Ouvre la galerie des images déjà déposées ; la liste est relue à chaque ouverture. */
+  protected async toggleGallery(): Promise<void> {
+    if (this.galleryOpen()) {
+      this.galleryOpen.set(false);
+      return;
+    }
+    this.galleryOpen.set(true);
+    this.galleryLoading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query({ query: MediaGalleryDocument, fetchPolicy: 'network-only' }),
+      );
+      this.gallery.set(result.data?.medias ?? []);
+    } catch {
+      // Déjà notifié par le client Apollo : la galerie reste vide.
+    } finally {
+      this.galleryLoading.set(false);
+    }
+  }
+
+  /** Réutilise une image déjà déposée, sans nouvel envoi. */
+  protected pickFromGallery(media: GalleryItem): void {
+    this.imageError.set('');
+    this.imageBroken.set(false);
+    this.fileInput().nativeElement.value = ''; // le fichier choisi avant n'est plus celui de la carte
+    this.form.controls.image.setValue({ url: media.url, mediaId: media.id });
+    this.form.controls.image.markAsDirty();
+    this.galleryOpen.set(false);
+    this.galleryButton().nativeElement.focus();
   }
 
   protected close(): void {

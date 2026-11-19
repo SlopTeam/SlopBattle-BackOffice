@@ -405,6 +405,8 @@ export type Query = {
   categories: Array<CategoryEntity>;
   category: CategoryEntity;
   me: CurrentUserModel;
+  /** Every uploaded image, newest first (back-office gallery) */
+  medias: Array<Media>;
   myCardCollection: CardCollection;
   myProfile: UserProfileModel;
   rarities: Array<RarityEntity>;

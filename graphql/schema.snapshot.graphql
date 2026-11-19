@@ -246,6 +246,9 @@ type Query {
   categories: [CategoryEntity!]!
   category(id: ID!): CategoryEntity!
   me: CurrentUserModel!
+
+  """Every uploaded image, newest first (back-office gallery)"""
+  medias: [Media!]!
   myCardCollection(filter: CardsFilterInput): CardCollection!
   myProfile: UserProfileModel!
   rarities: [RarityEntity!]!
