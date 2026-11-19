@@ -11,7 +11,7 @@ import {
   type CardItemFragment,
 } from '../../core/graphql/generated/graphql';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { RARITIES, rarityById } from '../../core/rarity';
+import { toRarityOptions } from '../../core/rarity';
 import { ConfirmDialog } from '../../shared/dialog/confirm-dialog';
 import { Icon } from '../../shared/icon/icon';
 import { CardFormDialog } from './card-form-dialog';
@@ -56,26 +56,28 @@ export class CardsPage {
     this.search.valueChanges.pipe(debounceTime(150), map(normalize)),
     { initialValue: '' },
   );
-  /** Filtre de rareté (rarityId), null = toutes. */
-  protected readonly rarityFilter = signal<number | null>(null);
+  /** Filtre de rareté (id de la rareté), null = toutes. */
+  protected readonly rarityFilter = signal<string | null>(null);
+
+  private readonly rarityOptions = computed(() => toRarityOptions(this.options()?.rarities));
 
   protected readonly rarities = computed(() => {
     const cards = this.cards() ?? [];
-    return RARITIES.map((rarity, index) => ({
+    return this.rarityOptions().map((rarity) => ({
       ...rarity,
-      id: index + 1,
-      count: cards.filter((card) => card.rarityId === index + 1).length,
+      count: cards.filter((card) => card.rarity.id === rarity.id).length,
     }));
   });
 
   protected readonly filtered = computed(() => {
     const term = this.searchTerm();
     const rarityId = this.rarityFilter();
+    const codes = new Map(this.rarityOptions().map((rarity) => [rarity.id, rarity.code]));
     return (this.cards() ?? [])
-      .filter((card) => rarityId === null || card.rarityId === rarityId)
+      .filter((card) => rarityId === null || card.rarity.id === rarityId)
       .filter((card) => !term || normalize(card.title).includes(term))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((card) => ({ ...card, rarity: rarityById(card.rarityId) }));
+      .map((card) => ({ ...card, rarityCode: codes.get(card.rarity.id) }));
   });
 
   protected readonly hasFilters = computed(
@@ -94,7 +96,7 @@ export class CardsPage {
     this.brokenImages.update((ids) => new Set(ids).add(id));
   }
 
-  protected toggleRarity(id: number): void {
+  protected toggleRarity(id: string): void {
     this.rarityFilter.update((current) => (current === id ? null : id));
   }
 

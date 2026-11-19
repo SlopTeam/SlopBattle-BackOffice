@@ -1,0 +1,29 @@
+fragment RarityItem on RarityEntity {
+  id
+  name
+  sortOrder
+  createdAt
+  updatedAt
+}
+
+query RaritiesList {
+  rarities {
+    ...RarityItem
+  }
+}
+
+mutation CreateRarity($input: CreateRarityInput!) {
+  createRarity(input: $input) {
+    ...RarityItem
+  }
+}
+
+mutation UpdateRarity($id: ID!, $input: UpdateRarityInput!) {
+  updateRarity(id: $id, input: $input) {
+    ...RarityItem
+  }
+}
+
+mutation RemoveRarity($id: ID!) {
+  removeRarity(id: $id)
+}

@@ -66,13 +66,18 @@
         <fieldset class="field">
           <legend>Rareté</legend>
           <div class="chips">
-            @for (rarity of rarities; track rarity.id) {
+            @for (rarity of rarities(); track rarity.id) {
               <label class="chip chip--rarity" [attr.data-rarity]="rarity.code">
                 <input type="radio" formControlName="rarityId" [value]="rarity.id" />
-                <span>{{ rarity.label }}</span>
+                <span>{{ rarity.name }}</span>
               </label>
+            } @empty {
+              <p class="field__hint">Aucune rareté disponible.</p>
             }
           </div>
+          @if (showError('rarityId')) {
+            <p class="field__hint"><span class="field__error">Choisis une rareté.</span></p>
+          }
         </fieldset>
 
         <fieldset class="field">
@@ -122,7 +127,7 @@
         </div>
         <strong>{{ preview().title }}</strong>
         <span class="rarity-badge" [attr.data-rarity]="preview().rarity?.code">
-          {{ preview().rarity?.label }}
+          {{ preview().rarity?.name }}
         </span>
       </aside>
     </div>

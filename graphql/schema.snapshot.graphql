@@ -1,3 +1,16 @@
+input AddCardToBoosterInput {
+  boosterId: Int!
+  cardId: Int!
+  dropRate: Int!
+  isBanner: Boolean!
+}
+
+input AddRarityToBoosterInput {
+  boosterId: Int!
+  dropRate: Int!
+  rarityId: Int!
+}
+
 type AdminModel {
   email: String!
   id: Int!
@@ -5,6 +18,39 @@ type AdminModel {
 
 type AuthPayload {
   access_token: String!
+}
+
+type BoosterCardsEntity {
+  card: Card!
+  createdAt: DateTime!
+  dropRate: Int!
+  id: ID!
+  isBanner: Boolean!
+  updatedAt: DateTime!
+}
+
+type BoosterEntity {
+  availableFrom: DateTime!
+  availableUntil: DateTime!
+  cards: [BoosterCardsEntity!]!
+  createdAt: DateTime!
+  id: ID!
+  imageUrl: String!
+  isActive: Boolean!
+  name: String!
+  numberOfCards: Int!
+  price: Int!
+  rarities: [BoosterRarityEntity!]!
+  type: String!
+  updatedAt: DateTime!
+}
+
+type BoosterRarityEntity {
+  createdAt: DateTime!
+  dropRate: Int!
+  id: ID!
+  rarity: RarityEntity!
+  updatedAt: DateTime!
 }
 
 type Card {
@@ -15,7 +61,7 @@ type Card {
 
   """CDN link"""
   imageUrl: String!
-  rarityId: Int!
+  rarity: RarityEntity!
   title: String!
   types: [CardTypeEntity!]!
   updatedAt: DateTime!
@@ -33,6 +79,12 @@ type CardTypeEntity {
   updatedAt: DateTime!
 }
 
+input CardsFilterInput {
+  categoryIds: [Int!]
+  rarityId: Int
+  typeIds: [Int!]
+}
+
 type CategoryEntity {
   createdAt: DateTime!
   id: ID!
@@ -46,6 +98,17 @@ type CollectionCard {
   cardId: ID!
   firstObtainedAt: DateTime!
   quantity: Float!
+}
+
+input CreateBoosterInput {
+  availableFrom: DateTime!
+  availableUntil: DateTime!
+  imageUrl: String!
+  isActive: Boolean!
+  name: String!
+  numberOfCards: Int!
+  price: Int!
+  type: String!
 }
 
 input CreateCardInput {
@@ -65,6 +128,11 @@ input CreateCategoryInput {
   name: String!
 }
 
+input CreateRarityInput {
+  name: String!
+  sortOrder: Int
+}
+
 type CurrentUserModel {
   email: String!
   id: Int!
@@ -81,22 +149,34 @@ input LoginInput {
 }
 
 type Mutation {
+  addCardToBooster(input: AddCardToBoosterInput!): BoosterCardsEntity!
   addCardsInCollection(input: UpdateUserCardsInput!): [UserCardsEntity!]!
+  addRarityToBooster(input: AddRarityToBoosterInput!): BoosterRarityEntity!
   adminLogin(input: LoginInput!): AuthPayload!
+  createBooster(input: CreateBoosterInput!): BoosterEntity!
   createCard(input: CreateCardInput!): Card!
   createCardType(input: CreateCardTypeInput!): CardTypeEntity!
   createCategory(input: CreateCategoryInput!): CategoryEntity!
+  createRarity(input: CreateRarityInput!): RarityEntity!
   deleteMyAccount: Boolean!
   login(input: LoginInput!): AuthPayload!
   register(input: RegisterInput!): AuthPayload!
+  removeBooster(id: ID!): Boolean!
   removeCard(id: ID!): Boolean!
+  removeCardFromBooster(id: ID!): Boolean!
   removeCardType(id: ID!): Boolean!
   removeCardsFromCollection(input: UpdateUserCardsInput!): [UserCardsEntity!]!
   removeCategory(id: ID!): Boolean!
+  removeRarity(id: ID!): Boolean!
+  removeRarityFromBooster(id: ID!): Boolean!
+  updateBooster(id: ID!, input: UpdateBoosterInput!): BoosterEntity!
+  updateBoosterCard(id: ID!, input: UpdateBoosterCardInput!): BoosterCardsEntity!
+  updateBoosterRarity(id: ID!, input: UpdateBoosterRarityInput!): BoosterRarityEntity!
   updateCard(id: ID!, input: UpdateCardInput!): Card!
   updateCardType(id: ID!, input: UpdateCardTypeInput!): CardTypeEntity!
   updateCategory(id: ID!, input: UpdateCategoryInput!): CategoryEntity!
   updateMyProfile(input: UpdateUserProfileInput!): UserProfileModel!
+  updateRarity(id: ID!, input: UpdateRarityInput!): RarityEntity!
 }
 
 type PublicUserModel {
@@ -109,23 +189,54 @@ type PublicUserModel {
 
 type Query {
   adminMe: AdminModel!
+  booster(id: ID!): BoosterEntity!
+  boosters: [BoosterEntity!]!
   card(id: ID!): Card!
   cardType(id: ID!): CardTypeEntity!
   cardTypes: [CardTypeEntity!]!
-  cards: [Card!]!
+  cards(filter: CardsFilterInput): [Card!]!
   categories: [CategoryEntity!]!
   category(id: ID!): CategoryEntity!
-  hello: String!
   me: CurrentUserModel!
-  myCardCollection: CardCollection!
+  myCardCollection(filter: CardsFilterInput): CardCollection!
   myProfile: UserProfileModel!
+  rarities: [RarityEntity!]!
+  rarity(id: ID!): RarityEntity!
   user(id: Int!): PublicUserModel!
   users(limit: Int! = 20, offset: Int! = 0): [PublicUserModel!]!
+}
+
+type RarityEntity {
+  createdAt: DateTime!
+  id: ID!
+  name: String!
+  sortOrder: Int
+  updatedAt: DateTime!
 }
 
 input RegisterInput {
   email: String!
   password: String!
+}
+
+input UpdateBoosterCardInput {
+  dropRate: Int
+  isBanner: Boolean
+}
+
+input UpdateBoosterInput {
+  availableFrom: DateTime
+  availableUntil: DateTime
+  imageUrl: String
+  isActive: Boolean
+  name: String
+  numberOfCards: Int
+  price: Int
+  type: String
+}
+
+input UpdateBoosterRarityInput {
+  dropRate: Int
 }
 
 input UpdateCardInput {
@@ -143,6 +254,11 @@ input UpdateCardTypeInput {
 
 input UpdateCategoryInput {
   name: String
+}
+
+input UpdateRarityInput {
+  name: String
+  sortOrder: Int
 }
 
 input UpdateUserCardsInput {

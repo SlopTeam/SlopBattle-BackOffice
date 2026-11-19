@@ -22,7 +22,7 @@ export const NAV: NavSection[] = [
       { label: 'Boosters', path: '/boosters', icon: 'booster', soon: true },
       { label: 'Catégories', path: '/categories', icon: 'tag', soon: true },
       { label: 'Types', path: '/types', icon: 'shapes', soon: true },
-      { label: 'Raretés', path: '/rarities', icon: 'gem', soon: true },
+      { label: 'Raretés', path: '/rarities', icon: 'gem' },
     ],
   },
   {

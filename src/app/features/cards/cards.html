@@ -37,7 +37,7 @@
         [attr.aria-pressed]="rarityFilter() === rarity.id"
         (click)="toggleRarity(rarity.id)"
       >
-        {{ rarity.label }}
+        {{ rarity.name }}
         <span class="filter-chip__count">{{ rarity.count }}</span>
       </button>
     }
@@ -66,7 +66,7 @@
                   @if (brokenImages().has(card.id)) {
                     <span
                       class="thumb thumb--empty"
-                      [attr.data-rarity]="card.rarity?.code"
+                      [attr.data-rarity]="card.rarityCode"
                       title="Image introuvable"
                     >
                       <app-icon name="image" [size]="16" />
@@ -79,7 +79,7 @@
                       width="40"
                       height="56"
                       loading="lazy"
-                      [attr.data-rarity]="card.rarity?.code"
+                      [attr.data-rarity]="card.rarityCode"
                       (error)="markBroken(card.id)"
                     />
                   }
@@ -92,8 +92,8 @@
                 </span>
               </td>
               <td>
-                <span class="rarity-badge" [attr.data-rarity]="card.rarity?.code">
-                  {{ card.rarity?.label ?? 'Rareté ' + card.rarityId }}
+                <span class="rarity-badge" [attr.data-rarity]="card.rarityCode">
+                  {{ card.rarity.name }}
                 </span>
               </td>
               <td>

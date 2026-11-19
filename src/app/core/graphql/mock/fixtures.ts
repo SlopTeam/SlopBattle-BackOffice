@@ -1,4 +1,4 @@
-import type { CardItemFragment } from '../generated/graphql';
+import type { CardItemFragment, RarityItemFragment } from '../generated/graphql';
 
 /** Compte du mode mock (environment.mockApi). */
 export const MOCK_ACCOUNT = {
@@ -6,6 +6,14 @@ export const MOCK_ACCOUNT = {
   email: 'admin@slopbattle.fr',
   password: 'admin',
 } as const;
+
+const RARITY_NAMES = ['Mid', 'Based', 'Chad', 'Sigma', 'Ascended', 'Goated'];
+
+/** Raretés de départ, de la plus commune à la plus rare. */
+export const MOCK_RARITIES: RarityItemFragment[] = RARITY_NAMES.map((name, i) => {
+  const date = new Date(Date.UTC(2026, 9, 1)).toISOString();
+  return { id: String(i + 1), name, sortOrder: i + 1, createdAt: date, updatedAt: date };
+});
 
 const RARITY_COLORS = ['#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b', '#dc2626'];
 
@@ -50,7 +58,7 @@ export const MOCK_CARDS: CardItemFragment[] = CARDS.map(([title, rarityId], i) =
     title,
     description: i % 2 === 0 ? `${title}, star incontestée du brainrot italien.` : null,
     imageUrl: placeholder(rarityId),
-    rarityId,
+    rarity: { id: String(rarityId), name: RARITY_NAMES[rarityId - 1] },
     createdAt,
     updatedAt: createdAt,
     categories: i % 3 === 0 ? MOCK_CATEGORIES.slice(0, 2) : MOCK_CATEGORIES.slice(0, 1),
