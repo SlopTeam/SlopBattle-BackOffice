@@ -1,0 +1,4 @@
+# Le contexte Docker ne contient que ce que l'image copie
+*
+!docker/nginx.conf
+!dist/SlopBattle-backOffice/browser

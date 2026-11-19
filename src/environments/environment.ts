@@ -4,9 +4,6 @@ export const environment = {
    * (core/graphql/mock). Compte : admin@slopbattle.fr / admin. Passe à false pour utiliser l'API.
    */
   mockApi: false,
-  /**
-   * Même origine partout : en dev, `ng serve` proxifie /graphql vers localhost:3000
-   * (proxy.conf.json), en prod Caddy route /graphql vers l'API.
-   */
-  graphqlUrl: '/graphql',
+  /** URL de l'API GraphQL utilisée par Apollo. */
+  graphqlUrl: 'http://localhost:3000/graphql',
 };
