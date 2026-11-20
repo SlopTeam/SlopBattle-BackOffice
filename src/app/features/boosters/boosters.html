@@ -35,10 +35,10 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">Booster</th>
+            <th scope="col">Booster</feat-th>
             <th scope="col">Type</th>
             <th scope="col">Prix</th>
-            <th scope="col">Cartes</th>
+            <th scope="col">Cartes par booster</th>
             <th scope="col">Disponibilité</th>
             <th scope="col">Statut</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -83,6 +83,16 @@
               </td>
               <td>
                 <span class="actions">
+                  <a
+                    class="btn btn--secondary btn--sm"
+                    [routerLink]="['/boosters', booster.id, 'cards']"
+                    [attr.aria-label]="
+                      'Gérer les cartes de ' + booster.name + ' (' + booster.cards.length + ')'
+                    "
+                  >
+                    <app-icon name="cards" [size]="16" />
+                    Cartes ({{ booster.cards.length }})
+                  </a>
                   <button
                     type="button"
                     class="icon-btn"
