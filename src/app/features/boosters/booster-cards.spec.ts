@@ -293,10 +293,10 @@ describe('BoosterCardsPage (API mockée)', () => {
   });
 
   it('removes a deselected card on save', async () => {
-    pick('Frigo Camelo').click();
+    pick('Tralalero Tralala').click();
     fixture.detectChanges();
     buttonByText('Enregistrer').click();
-    await settle(() => selected().length === 3 && buttonByText('Enregistrer').disabled);
-    expect(rateInput('Frigo Camelo').disabled).toBe(true);
+    await settle(() => selected().length === 1 && buttonByText('Enregistrer').disabled);
+    expect(rateInput('Tralalero Tralala').disabled).toBe(true);
   });
 });

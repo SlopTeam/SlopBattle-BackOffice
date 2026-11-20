@@ -85,6 +85,14 @@ describe('RaritiesPage (API mockée)', () => {
   });
 
   it('removes a rarity after confirmation', async () => {
+    // Les raretés de départ sont toutes utilisées par des cartes : on en crée une libre.
+    buttonByText('Nouvelle rareté').click();
+    await settle(() => !!host.querySelector('#rarity-name'));
+    type(query<HTMLInputElement>('#rarity-name'), 'Transcendant');
+    query<HTMLFormElement>('app-rarity-form-dialog form').dispatchEvent(new Event('submit'));
+    await settle(() => !host.querySelector('app-rarity-form-dialog'));
+    await settle(() => rows().length === MOCK_RARITIES.length + 1);
+
     const before = rows().length;
     query<HTMLButtonElement>('button[aria-label="Supprimer Transcendant"]').click();
     await settle(() => !!host.querySelector('app-confirm-dialog'));

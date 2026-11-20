@@ -54,11 +54,24 @@ interface MockBoosterCard {
   dropRate: number;
   isBanner: boolean;
 }
-let boosterCards: MockBoosterCard[] = [
+const INITIAL_BOOSTER_CARDS: MockBoosterCard[] = [
   { id: '1', boosterId: '1', cardId: '1', dropRate: 500, isBanner: false },
   { id: '2', boosterId: '1', cardId: '4', dropRate: 300, isBanner: false },
 ];
+let boosterCards: MockBoosterCard[] = structuredClone(INITIAL_BOOSTER_CARDS);
 let nextBoosterCardId = boosterCards.length + 1;
+
+/** Remet le store dans son état de départ (le module est partagé entre les tests d'un même worker). */
+function resetStore(): void {
+  cards = structuredClone(MOCK_CARDS);
+  nextCardId = cards.length + 1;
+  rarities = structuredClone(MOCK_RARITIES);
+  nextRarityId = rarities.length + 1;
+  boosters = structuredClone(MOCK_BOOSTERS);
+  nextBoosterId = boosters.length + 1;
+  boosterCards = structuredClone(INITIAL_BOOSTER_CARDS);
+  nextBoosterCardId = boosterCards.length + 1;
+}
 
 const typedBoosterCard = (link: MockBoosterCard) =>
   typed('BoosterCardsEntity', {
@@ -314,6 +327,7 @@ const RESOLVERS: Record<string, Resolver> = {
  * les opérations sont résolues avec les données de fixtures.ts (avec un petit délai réseau).
  */
 export function createMockLink(): ApolloLink {
+  resetStore();
   return new ApolloLink(
     (operation) =>
       new Observable((observer) => {

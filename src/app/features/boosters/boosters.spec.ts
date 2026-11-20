@@ -104,12 +104,12 @@ describe('BoostersPage (API mockée)', () => {
 
   it('removes a booster after confirmation', async () => {
     const before = rows().length;
-    query<HTMLButtonElement>('button[aria-label="Supprimer Booster Test"]').click();
+    query<HTMLButtonElement>('button[aria-label="Supprimer Booster Halloween 2025"]').click();
     await settle(() => !!host.querySelector('app-confirm-dialog'));
 
     buttonByText('Supprimer').click();
     await settle(() => rows().length === before - 1);
-    expect(host.textContent).not.toContain('Booster Test');
+    expect(host.textContent).not.toContain('Booster Halloween 2025');
     expect(host.querySelector('app-confirm-dialog')).toBeNull();
   });
 });
