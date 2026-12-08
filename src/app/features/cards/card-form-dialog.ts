@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,10 +18,13 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
   CreateCardDocument,
+  MediaGalleryDocument,
   UpdateCardDocument,
+  UploadMediaDocument,
   type CardFormOptionsQuery,
   type CardItemFragment,
   type CreateCardInput,
+  type MediaGalleryQuery,
 } from '../../core/graphql/generated/graphql';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { toRarityOptions } from '../../core/rarity';
@@ -28,13 +32,29 @@ import { Icon } from '../../shared/icon/icon';
 
 export const TITLE_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 500;
+/** Mêmes limites que l'API (uploadMedia) : vérifiées ici pour répondre sans attendre. */
+export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const IMAGE_MAX_SIZE = 2 * 1024 * 1024;
 
 type Option = { id: string; name: string };
+/** Image affichée : mediaId vaut null tant que la carte garde son image actuelle. */
+type CardImage = { url: string; mediaId: string | null };
+type GalleryItem = MediaGalleryQuery['medias'][number];
+
+/** Contenu du fichier en base64, sans le préfixe `data:<type>;base64,`. */
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 
 /** Formulaire de création (card = null) ou d'édition d'une carte, dans un <dialog> natif. */
 @Component({
   selector: 'app-card-form-dialog',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, DatePipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './card-form-dialog.html',
   styleUrl: './card-form-dialog.scss',
@@ -52,6 +72,7 @@ export class CardFormDialog {
   protected readonly rarities = computed(() => toRarityOptions(this.options()?.rarities));
   protected readonly titleMax = TITLE_MAX_LENGTH;
   protected readonly descriptionMax = DESCRIPTION_MAX_LENGTH;
+  protected readonly imageTypes = IMAGE_TYPES.join(',');
 
   protected readonly form = new FormGroup({
     title: new FormControl('', {
@@ -62,10 +83,7 @@ export class CardFormDialog {
       nonNullable: true,
       validators: [Validators.maxLength(DESCRIPTION_MAX_LENGTH)],
     }),
-    imageUrl: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^(https?:\/\/|data:image\/)\S+$/)],
-    }),
+    image: new FormControl<CardImage | null>(null, { validators: [Validators.required] }),
     rarityId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     categoryIds: new FormControl<string[]>([], { nonNullable: true }),
     typeIds: new FormControl<string[]>([], { nonNullable: true }),
@@ -79,12 +97,18 @@ export class CardFormDialog {
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly imageBroken = signal(false);
+  protected readonly uploading = signal(false);
+  protected readonly imageError = signal('');
+  protected readonly galleryOpen = signal(false);
+  protected readonly galleryLoading = signal(false);
+  protected readonly gallery = signal<GalleryItem[]>([]);
+  protected readonly pickedMediaId = computed(() => this.values().image?.mediaId ?? null);
 
   protected readonly preview = computed(() => {
     const values = this.values();
     return {
       title: values.title?.trim() || 'Sans titre',
-      imageUrl: this.form.controls.imageUrl.valid ? values.imageUrl : '',
+      imageUrl: values.image?.url ?? '',
       rarity: this.rarities().find((rarity) => rarity.id === values.rarityId),
     };
   });
@@ -92,6 +116,9 @@ export class CardFormDialog {
   protected readonly descriptionLength = computed(() => this.values().description?.length ?? 0);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly galleryButton =
+    viewChild.required<ElementRef<HTMLButtonElement>>('galleryButton');
 
   constructor() {
     // Création : présélectionne la première rareté dès que la liste est chargée.
@@ -107,7 +134,7 @@ export class CardFormDialog {
         this.form.setValue({
           title: card.title,
           description: card.description ?? '',
-          imageUrl: card.imageUrl,
+          image: { url: card.imageUrl, mediaId: null },
           rarityId: card.rarity.id,
           categoryIds: card.categories.map((c) => c.id),
           typeIds: card.types.map((t) => t.id),
@@ -135,8 +162,70 @@ export class CardFormDialog {
     control.markAsDirty();
   }
 
-  protected onImageUrlChange(): void {
+  /** Envoie l'image choisie dès la sélection ; la carte ne reçoit que son mediaId à l'enregistrement. */
+  protected async onFileSelected(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    if (!IMAGE_TYPES.includes(file.type)) {
+      this.imageError.set('Format accepté : PNG, JPEG ou WebP.');
+      return;
+    }
+    if (file.size > IMAGE_MAX_SIZE) {
+      this.imageError.set("L'image doit faire au plus 2 Mo.");
+      return;
+    }
+
+    this.imageError.set('');
+    this.uploading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.mutate({
+          mutation: UploadMediaDocument,
+          variables: { input: { data: await readAsBase64(file), mimeType: file.type } },
+        }),
+      );
+      const media = result.data?.uploadMedia;
+      if (!media) return;
+      this.imageBroken.set(false);
+      this.form.controls.image.setValue({ url: media.url, mediaId: media.id });
+      this.form.controls.image.markAsDirty();
+    } catch {
+      // Déjà notifié par le client Apollo : l'image actuelle reste en place.
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  /** Ouvre la galerie des images déjà déposées ; la liste est relue à chaque ouverture. */
+  protected async toggleGallery(): Promise<void> {
+    if (this.galleryOpen()) {
+      this.galleryOpen.set(false);
+      return;
+    }
+    this.galleryOpen.set(true);
+    this.galleryLoading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query({ query: MediaGalleryDocument, fetchPolicy: 'network-only' }),
+      );
+      this.gallery.set(result.data?.medias ?? []);
+    } catch {
+      // Déjà notifié par le client Apollo : la galerie reste vide.
+    } finally {
+      this.galleryLoading.set(false);
+    }
+  }
+
+  /** Réutilise une image déjà déposée, sans nouvel envoi. */
+  protected pickFromGallery(media: GalleryItem): void {
+    this.imageError.set('');
     this.imageBroken.set(false);
+    this.fileInput().nativeElement.value = ''; // le fichier choisi avant n'est plus celui de la carte
+    this.form.controls.image.setValue({ url: media.url, mediaId: media.id });
+    this.form.controls.image.markAsDirty();
+    this.galleryOpen.set(false);
+    this.galleryButton().nativeElement.focus();
   }
 
   protected close(): void {
@@ -151,7 +240,7 @@ export class CardFormDialog {
 
   protected async submit(): Promise<void> {
     this.submitted.set(true);
-    if (this.form.invalid || this.saving()) {
+    if (this.form.invalid || this.saving() || this.uploading()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -160,7 +249,8 @@ export class CardFormDialog {
     const input: CreateCardInput = {
       title: values.title.trim(),
       description: values.description.trim() || null,
-      imageUrl: values.imageUrl.trim(),
+      // sans nouvelle image, la carte garde la sienne
+      ...(values.image?.mediaId && { mediaId: Number(values.image.mediaId) }),
       rarityId: Number(values.rarityId),
       categoryIds: values.categoryIds.map(Number),
       typeIds: values.typeIds.map(Number),

@@ -43,24 +43,67 @@
         </div>
 
         <div class="field">
-          <label for="card-image">URL de l'image</label>
-          <input
-            id="card-image"
-            type="url"
-            formControlName="imageUrl"
-            placeholder="https://…"
-            autocomplete="off"
-            [attr.aria-invalid]="showError('imageUrl')"
-            aria-describedby="card-image-hint"
-            (input)="onImageUrlChange()"
-          />
-          <p class="field__hint" id="card-image-hint">
-            @if (showError('imageUrl')) {
-              <span class="field__error">Une URL http(s) valide est obligatoire.</span>
+          <label for="card-image">Image</label>
+          <div class="image-picker">
+            <input
+              #fileInput
+              id="card-image"
+              type="file"
+              [attr.accept]="imageTypes"
+              [disabled]="uploading()"
+              [attr.aria-invalid]="showError('image') || !!imageError()"
+              aria-describedby="card-image-hint"
+              (change)="onFileSelected($event)"
+            />
+            <button
+              #galleryButton
+              type="button"
+              class="btn btn--secondary"
+              aria-controls="card-gallery"
+              [attr.aria-expanded]="galleryOpen()"
+              [disabled]="uploading()"
+              (click)="toggleGallery()"
+            >
+              <app-icon name="image" [size]="16" />
+              Galerie
+            </button>
+          </div>
+          <p class="field__hint" id="card-image-hint" aria-live="polite">
+            @if (uploading()) {
+              <span>Envoi de l'image…</span>
+            } @else if (imageError()) {
+              <span class="field__error">{{ imageError() }}</span>
+            } @else if (showError('image')) {
+              <span class="field__error">Une image est obligatoire.</span>
             } @else if (imageBroken()) {
-              <span class="field__warning">L'image ne se charge pas, vérifie le lien.</span>
+              <span class="field__warning">L'image ne se charge pas, choisis-en une autre.</span>
+            } @else {
+              <span>PNG, JPEG ou WebP, 2 Mo maximum.</span>
             }
           </p>
+          @if (galleryOpen()) {
+            <div id="card-gallery" class="gallery" role="group" aria-label="Images déjà déposées">
+              @if (galleryLoading()) {
+                <p class="field__hint">Chargement des images…</p>
+              } @else {
+                @for (media of gallery(); track media.id) {
+                  <button
+                    type="button"
+                    class="gallery__item"
+                    [attr.aria-pressed]="pickedMediaId() === media.id"
+                    [attr.aria-label]="
+                      'Image déposée le ' + (media.createdAt | date: 'd MMM y, HH:mm')
+                    "
+                    (click)="pickFromGallery(media)"
+                  >
+                    <img [src]="media.url" alt="" loading="lazy" />
+                  </button>
+                } @empty {
+                  <p class="field__hint">Aucune image déposée pour l'instant.</p>
+                }
+              }
+            </div>
+          }
         </div>
 
         <fieldset class="field">
@@ -136,7 +179,7 @@
       <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="close()">
         Annuler
       </button>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+      <button type="submit" class="btn btn--primary" [disabled]="saving() || uploading()">
         @if (saving()) {
           <app-icon name="refresh" [size]="16" class="spin" />
         }
