@@ -113,6 +113,43 @@ describe('CardsPage (API mockée)', () => {
     expect(host.querySelector('.preview img')).toBeNull();
   });
 
+  it('reuses an already uploaded image from the gallery', async () => {
+    // A first form uploads an image, then is cancelled: the image stays in the gallery.
+    buttonByText('Nouvelle carte').click();
+    await settle(() => !!host.querySelector('#card-image'));
+    pickFile(png());
+    await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
+    buttonByText('Annuler').click();
+    await settle(() => !host.querySelector('app-card-form-dialog'));
+
+    buttonByText('Nouvelle carte').click();
+    await settle(() => !!host.querySelector('#card-title'));
+    type(query<HTMLInputElement>('#card-title'), 'Tung Tung Sahur');
+    const gallery = buttonByText('Galerie');
+    gallery.click();
+    fixture.detectChanges();
+    expect(gallery.getAttribute('aria-expanded')).toBe('true');
+    await settle(() => host.querySelectorAll('.gallery__item').length > 0);
+
+    query<HTMLButtonElement>('.gallery__item').click();
+    fixture.detectChanges();
+    expect(host.querySelector('.gallery')).toBeNull();
+    expect(host.querySelector('.preview img')?.getAttribute('src')).toMatch(
+      /^data:image\/png;base64,/,
+    );
+    expect(document.activeElement).toBe(gallery);
+
+    query<HTMLFormElement>('app-card-form-dialog form').dispatchEvent(new Event('submit'));
+    await settle(() => !host.querySelector('app-card-form-dialog'));
+    await settle(() =>
+      [...rows()].some(
+        (row) =>
+          row.textContent?.includes('Tung Tung Sahur') &&
+          !!row.querySelector('img[src^="data:image/png;base64,"]'),
+      ),
+    );
+  });
+
   it('changes the rarity of a card from the form', async () => {
     query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
     await settle(() => !!host.querySelector('#card-title'));
