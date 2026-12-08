@@ -1,0 +1,76 @@
+<dialog #dialog class="dialog" aria-labelledby="booster-rarities-title" (cancel)="onCancel($event)">
+  <header class="head">
+    <h2 id="booster-rarities-title">Raretés · {{ booster().name }}</h2>
+    <button type="button" class="icon-btn" aria-label="Fermer" (click)="close()">
+      <app-icon name="close" [size]="18" />
+    </button>
+  </header>
+
+  <div class="body" [attr.aria-busy]="loading()">
+    <p class="hint">
+      Coche les raretés du booster et règle leur drop rate (pourcentage de 0,001 à 1, obligatoire).
+    </p>
+
+    @if (options().length) {
+      <ul class="list">
+        @for (rarity of options(); track rarity.id) {
+          <li class="row" [class.row--selected]="isSelected(rarity.id)">
+            <label class="row__pick" [attr.data-rarity]="rarity.code">
+              <input
+                type="checkbox"
+                [checked]="isSelected(rarity.id)"
+                (change)="toggle(rarity.id)"
+              />
+              <span class="rarity-badge">{{ rarity.name }}</span>
+            </label>
+            <span class="row__rate" [class.row__rate--disabled]="!isSelected(rarity.id)">
+              <input
+                type="number"
+                [min]="minRate"
+                [max]="maxRate"
+                step="0.001"
+                inputmode="decimal"
+                placeholder="—"
+                [value]="rateOf(rarity.id)"
+                [disabled]="!isSelected(rarity.id)"
+                [attr.aria-invalid]="isInvalid(rarity.id)"
+                [attr.aria-label]="'Drop rate de ' + rarity.name + ' en pourcentage'"
+                (input)="setRate(rarity.id, $event)"
+              />
+              <span aria-hidden="true">%</span>
+            </span>
+          </li>
+        }
+      </ul>
+    } @else if (loading()) {
+      <p class="state">Chargement…</p>
+    } @else if (failed()) {
+      <div class="state">
+        <p>Impossible de charger les raretés.</p>
+        <button type="button" class="btn btn--secondary" (click)="retry()">Réessayer</button>
+      </div>
+    } @else {
+      <p class="state">Aucune rareté. Crée-en d'abord dans la section Raretés.</p>
+    }
+  </div>
+
+  <footer class="dialog__actions">
+    @if (hasInvalidRate()) {
+      <span class="error">Renseigne un pourcentage valide pour chaque rareté cochée.</span>
+    }
+    <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="close()">
+      Annuler
+    </button>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="saving() || loading() || hasInvalidRate()"
+      (click)="save()"
+    >
+      @if (saving()) {
+        <app-icon name="refresh" [size]="16" class="spin" />
+      }
+      Enregistrer
+    </button>
+  </footer>
+</dialog>

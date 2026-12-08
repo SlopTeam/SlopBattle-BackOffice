@@ -1,4 +1,8 @@
-import type { CardItemFragment, RarityItemFragment } from '../generated/graphql';
+import type {
+  BoosterItemFragment,
+  CardItemFragment,
+  RarityItemFragment,
+} from '../generated/graphql';
 
 /** Compte du mode mock (environment.mockApi). */
 export const MOCK_ACCOUNT = {
@@ -49,6 +53,39 @@ export const MOCK_TYPES = [
   { id: '2', name: 'Défense' },
   { id: '3', name: 'Soutien' },
 ];
+
+/** Boosters de départ. */
+const BOOSTERS: [
+  name: string,
+  type: string,
+  price: number,
+  numberOfCards: number,
+  isActive: boolean,
+][] = [
+  ['Booster Brainrot', 'standard', 100, 5, true],
+  ['Booster Meme FR', 'standard', 100, 5, true],
+  ['Booster Légendaire', 'premium', 500, 8, true],
+  ['Booster Halloween 2025', 'event', 250, 6, false],
+];
+
+export const MOCK_BOOSTERS: Omit<BoosterItemFragment, 'cards' | 'rarities'>[] = BOOSTERS.map(
+  ([name, type, price, numberOfCards, isActive], i) => {
+    const createdAt = new Date(Date.UTC(2026, 9, 1 + i)).toISOString();
+    return {
+      id: String(i + 1),
+      name,
+      type,
+      price,
+      numberOfCards,
+      imageUrl: placeholder(i + 1),
+      availableFrom: new Date(Date.UTC(2026, 9, 1)).toISOString(),
+      availableUntil: new Date(Date.UTC(2026, 11, 31)).toISOString(),
+      isActive,
+      createdAt,
+      updatedAt: createdAt,
+    };
+  },
+);
 
 /** Cartes de départ. Le mock les copie dans un store modifiable par les mutations. */
 export const MOCK_CARDS: CardItemFragment[] = CARDS.map(([title, rarityId], i) => {
