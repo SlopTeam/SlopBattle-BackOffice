@@ -89,11 +89,11 @@ export class CardsPage {
   protected readonly deleting = signal<CardItemFragment | undefined>(undefined);
   protected readonly removing = signal(false);
 
-  /** Cartes dont l'image ne se charge pas : on affiche un emplacement vide à la place. */
+  /** URL d'images qui ne se chargent pas : un emplacement vide les remplace, jusqu'à ce que la carte en change. */
   protected readonly brokenImages = signal<ReadonlySet<string>>(new Set());
 
-  protected markBroken(id: string): void {
-    this.brokenImages.update((ids) => new Set(ids).add(id));
+  protected markBroken(url: string): void {
+    this.brokenImages.update((urls) => new Set(urls).add(url));
   }
 
   protected toggleRarity(id: string): void {

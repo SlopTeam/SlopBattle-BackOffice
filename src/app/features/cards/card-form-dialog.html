@@ -43,22 +43,27 @@
         </div>
 
         <div class="field">
-          <label for="card-image">URL de l'image</label>
+          <label for="card-image">Image</label>
           <input
             id="card-image"
-            type="url"
-            formControlName="imageUrl"
-            placeholder="https://…"
-            autocomplete="off"
-            [attr.aria-invalid]="showError('imageUrl')"
+            type="file"
+            [attr.accept]="imageTypes"
+            [disabled]="uploading()"
+            [attr.aria-invalid]="showError('image') || !!imageError()"
             aria-describedby="card-image-hint"
-            (input)="onImageUrlChange()"
+            (change)="onFileSelected($event)"
           />
-          <p class="field__hint" id="card-image-hint">
-            @if (showError('imageUrl')) {
-              <span class="field__error">Une URL http(s) valide est obligatoire.</span>
+          <p class="field__hint" id="card-image-hint" aria-live="polite">
+            @if (uploading()) {
+              <span>Envoi de l'image…</span>
+            } @else if (imageError()) {
+              <span class="field__error">{{ imageError() }}</span>
+            } @else if (showError('image')) {
+              <span class="field__error">Une image est obligatoire.</span>
             } @else if (imageBroken()) {
-              <span class="field__warning">L'image ne se charge pas, vérifie le lien.</span>
+              <span class="field__warning">L'image ne se charge pas, choisis-en une autre.</span>
+            } @else {
+              <span>PNG, JPEG ou WebP, 2 Mo maximum.</span>
             }
           </p>
         </div>
@@ -136,7 +141,7 @@
       <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="close()">
         Annuler
       </button>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+      <button type="submit" class="btn btn--primary" [disabled]="saving() || uploading()">
         @if (saving()) {
           <app-icon name="refresh" [size]="16" class="spin" />
         }

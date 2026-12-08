@@ -9,6 +9,7 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: string; output: string; }
 };
 
@@ -78,7 +79,7 @@ export type Card = {
   createdAt: Scalars['DateTime']['output'];
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
-  /** CDN link */
+  /** URL of the uploaded image, or the legacy external link */
   imageUrl: Scalars['String']['output'];
   rarity: RarityEntity;
   title: Scalars['String']['output'];
@@ -156,7 +157,10 @@ export type CreateBoosterInput = {
 export type CreateCardInput = {
   categoryIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   description?: InputMaybe<Scalars['String']['input']>;
-  imageUrl: Scalars['String']['input'];
+  /** Legacy external image link, used when mediaId is not given */
+  imageUrl?: InputMaybe<Scalars['String']['input']>;
+  /** Image uploaded with uploadMedia; replaces imageUrl */
+  mediaId?: InputMaybe<Scalars['Int']['input']>;
   rarityId: Scalars['Int']['input'];
   title: Scalars['String']['input'];
   typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -184,6 +188,17 @@ export type CurrentUserModel = {
 export type LoginInput = {
   email: Scalars['String']['input'];
   password: Scalars['String']['input'];
+};
+
+export type Media = {
+  __typename?: 'Media';
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  mimeType: Scalars['String']['output'];
+  /** Size in bytes */
+  size: Scalars['Int']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  url: Scalars['String']['output'];
 };
 
 export type Mutation = {
@@ -216,6 +231,8 @@ export type Mutation = {
   updateCategory: CategoryEntity;
   updateMyProfile: UserProfileModel;
   updateRarity: RarityEntity;
+  /** Stores an image (PNG, JPEG or WebP, 2 MB max); pass its id as mediaId to createCard/updateCard */
+  uploadMedia: Media;
 };
 
 
@@ -360,6 +377,11 @@ export type MutationUpdateRarityArgs = {
   input: UpdateRarityInput;
 };
 
+
+export type MutationUploadMediaArgs = {
+  input: UploadMediaInput;
+};
+
 export type PublicUserModel = {
   __typename?: 'PublicUserModel';
   avatarUrl?: Maybe<Scalars['String']['output']>;
@@ -482,7 +504,10 @@ export type UpdateBoosterRarityInput = {
 export type UpdateCardInput = {
   categoryIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   description?: InputMaybe<Scalars['String']['input']>;
+  /** Legacy external image link, used when mediaId is not given */
   imageUrl?: InputMaybe<Scalars['String']['input']>;
+  /** Image uploaded with uploadMedia; replaces imageUrl */
+  mediaId?: InputMaybe<Scalars['Int']['input']>;
   rarityId?: InputMaybe<Scalars['Int']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
   typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -508,6 +533,13 @@ export type UpdateUserCardsInput = {
 export type UpdateUserProfileInput = {
   avatarUrl?: InputMaybe<Scalars['String']['input']>;
   username?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UploadMediaInput = {
+  /** File content, base64-encoded (2 MB max once decoded) */
+  data: Scalars['String']['input'];
+  /** image/png, image/jpeg or image/webp */
+  mimeType: Scalars['String']['input'];
 };
 
 export type UserCardsEntity = {
