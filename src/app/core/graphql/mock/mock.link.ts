@@ -2,6 +2,7 @@ import { ApolloLink } from '@apollo/client';
 import { Observable } from 'rxjs';
 import type {
   AddCardToBoosterInput,
+  AddRarityToBoosterInput,
   BoosterItemFragment,
   CardItemFragment,
   CardsFilterInput,
@@ -11,6 +12,7 @@ import type {
   RarityItemFragment,
   UpdateBoosterCardInput,
   UpdateBoosterInput,
+  UpdateBoosterRarityInput,
   UpdateCardInput,
   UpdateRarityInput,
 } from '../generated/graphql';
@@ -45,7 +47,14 @@ let nextRarityId = rarities.length + 1;
 let boosters: MockBooster[] = structuredClone(MOCK_BOOSTERS);
 let nextBoosterId = boosters.length + 1;
 
-type MockBooster = Omit<BoosterItemFragment, 'cards'>;
+type MockBooster = Omit<BoosterItemFragment, 'cards' | 'rarities'>;
+
+interface MockBoosterRarity {
+  id: string;
+  boosterId: string;
+  rarityId: string;
+  dropRate: number;
+}
 
 interface MockBoosterCard {
   id: string;
@@ -60,6 +69,12 @@ const INITIAL_BOOSTER_CARDS: MockBoosterCard[] = [
 ];
 let boosterCards: MockBoosterCard[] = structuredClone(INITIAL_BOOSTER_CARDS);
 let nextBoosterCardId = boosterCards.length + 1;
+const INITIAL_BOOSTER_RARITIES: MockBoosterRarity[] = [
+  { id: '1', boosterId: '1', rarityId: '1', dropRate: 700 },
+  { id: '2', boosterId: '1', rarityId: '3', dropRate: 300 },
+];
+let boosterRarities: MockBoosterRarity[] = structuredClone(INITIAL_BOOSTER_RARITIES);
+let nextBoosterRarityId = boosterRarities.length + 1;
 
 /** Remet le store dans son état de départ (le module est partagé entre les tests d'un même worker). */
 function resetStore(): void {
@@ -71,6 +86,8 @@ function resetStore(): void {
   nextBoosterId = boosters.length + 1;
   boosterCards = structuredClone(INITIAL_BOOSTER_CARDS);
   nextBoosterCardId = boosterCards.length + 1;
+  boosterRarities = structuredClone(INITIAL_BOOSTER_RARITIES);
+  nextBoosterRarityId = boosterRarities.length + 1;
 }
 
 const typedBoosterCard = (link: MockBoosterCard) =>
@@ -88,7 +105,23 @@ const typedBooster = (booster: MockBooster) =>
     cards: boosterCards
       .filter((l) => l.boosterId === booster.id)
       .map((l) => typed('BoosterCardsEntity', { id: l.id })),
+    rarities: boosterRarities
+      .filter((l) => l.boosterId === booster.id)
+      .map((l) => typed('BoosterRarityEntity', { id: l.id })),
   });
+
+const typedBoosterRarity = (link: MockBoosterRarity) =>
+  typed('BoosterRarityEntity', {
+    id: link.id,
+    dropRate: link.dropRate,
+    rarity: typed('RarityEntity', { id: link.rarityId }),
+  });
+
+function findBoosterRarity(id: unknown): MockBoosterRarity {
+  const link = boosterRarities.find((l) => l.id === String(id));
+  if (!link) throw new MockError(`Liaison ${id} introuvable`);
+  return link;
+}
 
 function findBoosterCard(id: unknown): MockBoosterCard {
   const link = boosterCards.find((l) => l.id === String(id));
@@ -222,6 +255,7 @@ const RESOLVERS: Record<string, Resolver> = {
     const booster = findBooster(variables['id']);
     boosters = boosters.filter((b) => b !== booster);
     boosterCards = boosterCards.filter((l) => l.boosterId !== booster.id);
+    boosterRarities = boosterRarities.filter((l) => l.boosterId !== booster.id);
     return { removeBooster: true };
   },
   BoosterLinks: (variables) => {
@@ -233,6 +267,47 @@ const RESOLVERS: Record<string, Resolver> = {
         cards: boosterCards.filter((l) => l.boosterId === booster.id).map(typedBoosterCard),
       }),
     };
+  },
+  BoosterRarities: (variables) => {
+    const booster = findBooster(variables['id']);
+    return {
+      booster: typed('BoosterEntity', {
+        id: booster.id,
+        name: booster.name,
+        rarities: boosterRarities.filter((l) => l.boosterId === booster.id).map(typedBoosterRarity),
+      }),
+      rarities: rarities.map((r) => typed('RarityEntity', r)),
+    };
+  },
+  AddRarityToBooster: (variables) => {
+    const input = variables['input'] as AddRarityToBoosterInput;
+    const boosterId = String(input.boosterId);
+    const rarityId = String(input.rarityId);
+    findBooster(boosterId);
+    findRarity(rarityId);
+    if (boosterRarities.some((l) => l.boosterId === boosterId && l.rarityId === rarityId)) {
+      throw new MockError('Cette rareté est déjà dans le booster');
+    }
+    const link: MockBoosterRarity = {
+      id: String(nextBoosterRarityId++),
+      boosterId,
+      rarityId,
+      dropRate: input.dropRate,
+    };
+    boosterRarities = [...boosterRarities, link];
+    return { addRarityToBooster: typedBoosterRarity(link) };
+  },
+  UpdateBoosterRarity: (variables) => {
+    const input = variables['input'] as UpdateBoosterRarityInput;
+    const current = findBoosterRarity(variables['id']);
+    const link: MockBoosterRarity = { ...current, dropRate: input.dropRate ?? current.dropRate };
+    boosterRarities = boosterRarities.map((l) => (l.id === link.id ? link : l));
+    return { updateBoosterRarity: typedBoosterRarity(link) };
+  },
+  RemoveRarityFromBooster: (variables) => {
+    const link = findBoosterRarity(variables['id']);
+    boosterRarities = boosterRarities.filter((l) => l !== link);
+    return { removeRarityFromBooster: true };
   },
   BoosterCardsList: (variables) => {
     const filter = (variables['filter'] ?? {}) as CardsFilterInput;

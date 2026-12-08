@@ -83,6 +83,15 @@
               </td>
               <td>
                 <span class="actions">
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    [attr.aria-label]="'Gérer les raretés de ' + booster.name"
+                    (click)="raritiesOf.set(booster)"
+                  >
+                    <app-icon name="gem" [size]="16" />
+                    Raretés ({{ booster.rarities.length }})
+                  </button>
                   <a
                     class="btn btn--secondary btn--sm"
                     [routerLink]="['/boosters', booster.id, 'cards']"
@@ -155,6 +164,14 @@
     [booster]="editing() ?? null"
     (saved)="editing.set(undefined)"
     (closed)="editing.set(undefined)"
+  />
+}
+
+@if (raritiesOf(); as booster) {
+  <app-booster-rarities-dialog
+    [booster]="booster"
+    (saved)="raritiesOf.set(undefined); refreshList()"
+    (closed)="raritiesOf.set(undefined)"
   />
 }
 

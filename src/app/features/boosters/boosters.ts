@@ -14,6 +14,7 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { ConfirmDialog } from '../../shared/dialog/confirm-dialog';
 import { Icon } from '../../shared/icon/icon';
 import { BoosterFormDialog } from './booster-form-dialog';
+import { BoosterRaritiesDialog } from './booster-rarities-dialog';
 
 /** Minuscules sans accents, pour une recherche tolérante. */
 function normalize(value: string): string {
@@ -22,7 +23,15 @@ function normalize(value: string): string {
 
 @Component({
   selector: 'app-boosters-page',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, Icon, BoosterFormDialog, ConfirmDialog],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DatePipe,
+    Icon,
+    BoosterFormDialog,
+    BoosterRaritiesDialog,
+    ConfirmDialog,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './boosters.html',
   styleUrl: './boosters.scss',
@@ -57,6 +66,7 @@ export class BoostersPage {
 
   /** undefined = formulaire fermé, null = création, booster = édition. */
   protected readonly editing = signal<BoosterItemFragment | null | undefined>(undefined);
+  protected readonly raritiesOf = signal<BoosterItemFragment | undefined>(undefined);
   protected readonly deleting = signal<BoosterItemFragment | undefined>(undefined);
   protected readonly removing = signal(false);
 
@@ -69,6 +79,10 @@ export class BoostersPage {
 
   protected resetSearch(): void {
     this.search.setValue('');
+  }
+
+  protected refreshList(): void {
+    void this.boostersQuery.refetch();
   }
 
   protected retry(): void {

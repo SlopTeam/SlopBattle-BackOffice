@@ -1,0 +1,38 @@
+fragment BoosterRarityLink on BoosterRarityEntity {
+  id
+  dropRate
+  rarity {
+    id
+  }
+}
+
+query BoosterRarities($id: ID!) {
+  booster(id: $id) {
+    id
+    name
+    rarities {
+      ...BoosterRarityLink
+    }
+  }
+  rarities {
+    id
+    name
+    sortOrder
+  }
+}
+
+mutation AddRarityToBooster($input: AddRarityToBoosterInput!) {
+  addRarityToBooster(input: $input) {
+    ...BoosterRarityLink
+  }
+}
+
+mutation UpdateBoosterRarity($id: ID!, $input: UpdateBoosterRarityInput!) {
+  updateBoosterRarity(id: $id, input: $input) {
+    ...BoosterRarityLink
+  }
+}
+
+mutation RemoveRarityFromBooster($id: ID!) {
+  removeRarityFromBooster(id: $id)
+}

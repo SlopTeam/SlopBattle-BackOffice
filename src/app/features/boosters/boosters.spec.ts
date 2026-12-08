@@ -59,6 +59,7 @@ describe('BoostersPage (API mockée)', () => {
     expect(rows()[0].textContent).toContain('Inactif');
     expect(rows()[0].textContent).toContain('Cartes (0)');
     expect(host.textContent).toContain('Cartes (2)');
+    expect(host.textContent).toContain('Raretés (2)');
   });
 
   it('filters by name or type, ignoring case and accents', async () => {

@@ -68,7 +68,7 @@ const BOOSTERS: [
   ['Booster Halloween 2025', 'event', 250, 6, false],
 ];
 
-export const MOCK_BOOSTERS: Omit<BoosterItemFragment, 'cards'>[] = BOOSTERS.map(
+export const MOCK_BOOSTERS: Omit<BoosterItemFragment, 'cards' | 'rarities'>[] = BOOSTERS.map(
   ([name, type, price, numberOfCards, isActive], i) => {
     const createdAt = new Date(Date.UTC(2026, 9, 1 + i)).toISOString();
     return {

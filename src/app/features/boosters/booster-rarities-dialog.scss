@@ -1,0 +1,127 @@
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--color-gray-100);
+
+  h2 {
+    font-size: 18px;
+  }
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-gray-500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-gray-100);
+    color: var(--color-gray-900);
+  }
+}
+
+.body {
+  max-height: calc(100dvh - 220px);
+  padding: 16px 24px;
+  overflow-y: auto;
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--color-gray-600);
+  font-size: 13px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s;
+
+  &--selected {
+    border-color: var(--color-brand-strong);
+  }
+
+  &__pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    cursor: pointer;
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--color-brand-strong);
+    }
+  }
+
+  &__rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-gray-700);
+
+    input {
+      width: 84px;
+      padding: 6px 8px;
+      border: 1px solid var(--color-gray-300);
+      border-radius: var(--radius-sm);
+      background: var(--color-white);
+      color: var(--color-gray-900);
+      text-align: right;
+
+      &:disabled {
+        background: transparent;
+        border-color: transparent;
+        color: var(--color-gray-400);
+      }
+
+      &[aria-invalid='true'] {
+        border-color: var(--color-danger-text);
+      }
+    }
+
+    &--disabled {
+      color: var(--color-gray-400);
+    }
+  }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+  color: var(--color-gray-600);
+}
+
+.error {
+  margin-right: auto;
+  color: var(--color-danger-text);
+  font-size: 13px;
+}
