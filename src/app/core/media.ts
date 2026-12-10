@@ -37,8 +37,11 @@ export async function uploadInput(file: File): Promise<UploadMediaInput> {
   return { data: await readAsBase64(file), mimeType: file.type, name: file.name };
 }
 
-/** Images par page, dans l'onglet Images comme dans la galerie (l'API en sert 100 au plus). */
+/** Images chargées à chaque « Charger plus » de la galerie (l'API en sert 100 au plus). */
 export const MEDIA_PAGE_SIZE = 24;
+
+/** Images par page dans l'onglet Images. */
+export const IMAGES_PAGE_SIZE = 16;
 
 /** Délai de saisie avant d'interroger l'API : une requête par pause, pas une par touche. */
 export const MEDIA_SEARCH_DEBOUNCE_MS = 300;

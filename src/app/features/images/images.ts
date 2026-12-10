@@ -26,29 +26,33 @@ import {
   type MediaSort,
 } from '../../core/graphql/generated/graphql';
 import {
+  IMAGES_PAGE_SIZE,
   IMAGE_TYPES,
-  MEDIA_PAGE_SIZE,
   MEDIA_SEARCH_DEBOUNCE_MS,
   imageFileError,
   mediaLabel,
   sourceFileError,
   uploadInput,
 } from '../../core/media';
+import { isUnauthenticated } from '../../core/graphql/unauthenticated';
+import { describeError } from '../../core/notifications/describe-error';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { ConfirmDialog } from '../../shared/dialog/confirm-dialog';
 import { Icon } from '../../shared/icon/icon';
 import { ImageCropDialog } from '../../shared/image-crop/image-crop-dialog';
+import { Pager } from '../../shared/pager/pager';
 
 type MediaPageResult = MediaPageQuery['mediasPage'];
 type MediaItem = MediaPageResult['items'][number];
 
 /**
  * Toutes les images déposées, page par page : recherche (nom ou carte), filtre « Non utilisées »,
- * tri par date, ajout et suppression (refusée par l'API si une carte l'utilise).
+ * tri par date, ajout et suppression, une à une ou par sélection (refusée par l'API si une carte
+ * l'utilise).
  */
 @Component({
   selector: 'app-images-page',
-  imports: [DatePipe, ReactiveFormsModule, Icon, ConfirmDialog, ImageCropDialog],
+  imports: [DatePipe, ReactiveFormsModule, Icon, ConfirmDialog, ImageCropDialog, Pager],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './images.html',
   styleUrl: './images.scss',
@@ -80,7 +84,7 @@ export class ImagesPage {
   private readonly variables = computed<MediaPageQueryVariables>(() => ({
     filter: { search: this.searchTerm() || null, unused: this.unusedOnly() || null },
     page: this.page(),
-    pageSize: MEDIA_PAGE_SIZE,
+    pageSize: IMAGES_PAGE_SIZE,
     sort: this.sortValue(),
   }));
 
@@ -113,15 +117,34 @@ export class ImagesPage {
   protected readonly pageCount = computed(() => this.current()?.pageCount ?? 1);
   protected readonly hasFilters = computed(() => this.searchTerm() !== '' || this.unusedOnly());
 
+  /** Images cochées, sur la page affichée seulement : vidée au changement de page, de filtre ou de tri. */
+  private readonly selectedIds = linkedSignal<MediaPageQueryVariables, ReadonlySet<string>>({
+    source: this.variables,
+    computation: () => new Set(),
+  });
+  /** Images supprimables de la page : aucune carte ne les utilise. */
+  protected readonly deletable = computed(() => this.medias()?.filter((m) => !m.cardCount) ?? []);
+  // Relue après coup, une image peut avoir quitté la page ou être devenue utilisée : on l'ignore.
+  protected readonly selected = computed(() =>
+    this.deletable().filter((m) => this.selectedIds().has(m.id)),
+  );
+  protected readonly allSelected = computed(
+    () => this.selected().length > 0 && this.selected().length === this.deletable().length,
+  );
+
   protected readonly imageTypes = IMAGE_TYPES.join(',');
   protected readonly view = signal<'list' | 'grid'>('list');
   protected readonly uploading = signal(false);
   /** Fichier en cours de cadrage : l'éditeur est ouvert tant qu'il y en a un. */
   protected readonly cropping = signal<File | undefined>(undefined);
-  protected readonly deleting = signal<MediaItem | undefined>(undefined);
+  /** Images à supprimer, en attente de confirmation : une seule ou la sélection. */
+  protected readonly deleting = signal<readonly MediaItem[]>([]);
   protected readonly removing = signal(false);
+  /** Bouton qui a ouvert la confirmation : il retrouve le focus à la fermeture, s'il existe encore. */
+  private opener: HTMLElement | null = null;
 
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly injector = inject(Injector);
 
   constructor() {
@@ -146,6 +169,62 @@ export class ImagesPage {
 
   protected deleteTitle(count: number): string {
     return count ? `Utilisée par ${this.cardLabel(count)} : suppression impossible` : 'Supprimer';
+  }
+
+  /** La pagination est sous la liste : après un changement de page, on remonte au début de celle-ci. */
+  protected showList(): void {
+    const panel = this.panel().nativeElement;
+    if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView();
+  }
+
+  /** Même règle que selected() : une image devenue utilisée n'apparaît plus cochée. */
+  protected isSelected(media: MediaItem): boolean {
+    return !media.cardCount && this.selectedIds().has(media.id);
+  }
+
+  protected toggleSelected(media: MediaItem): void {
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(media.id)) next.add(media.id);
+      return next;
+    });
+  }
+
+  /** Coche toutes les images supprimables de la page, ou les décoche si elles le sont déjà. */
+  protected toggleAll(): void {
+    this.selectedIds.set(
+      this.allSelected() ? new Set() : new Set(this.deletable().map((m) => m.id)),
+    );
+  }
+
+  protected askDelete(medias: readonly MediaItem[]): void {
+    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.deleting.set(medias);
+  }
+
+  /** Ferme la confirmation ; après une suppression, son bouton a souvent disparu avec l'image. */
+  protected closeConfirm(): void {
+    this.deleting.set([]);
+    const opener = this.opener;
+    afterNextRender(
+      () => {
+        const selectAll = this.panel().nativeElement.querySelector<HTMLElement>('.bulk-bar input');
+        (opener?.isConnected ? opener : (selectAll ?? this.fileInput().nativeElement)).focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected confirmHeading(count: number): string {
+    return count > 1 ? `Supprimer ces ${count} images ?` : 'Supprimer cette image ?';
+  }
+
+  protected confirmMessage(medias: readonly MediaItem[]): string {
+    const files =
+      medias.length > 1
+        ? `Les ${medias.length} fichiers seront supprimés.`
+        : `Le fichier de ${this.label(medias[0])} sera supprimé.`;
+    return `${files} Cette action est définitive.`;
   }
 
   protected toggleUnused(): void {
@@ -215,29 +294,61 @@ export class ImagesPage {
     );
   }
 
+  /**
+   * Supprime les images confirmées, puis relit la page une seule fois. Chaque refus (une carte
+   * l'utilise depuis le chargement de la liste) n'empêche pas les autres suppressions.
+   */
   protected async confirmRemove(): Promise<void> {
-    const media = this.deleting();
-    if (!media || this.removing()) return;
+    const medias = this.deleting();
+    if (!medias.length || this.removing()) return;
 
     this.removing.set(true);
-    try {
-      await firstValueFrom(
-        this.apollo.mutate({
-          mutation: DeleteMediaDocument,
-          variables: { id: media.id },
-          update: (cache) => {
-            cache.evict({ id: cache.identify({ __typename: 'Media', id: media.id }) });
-            cache.gc();
-          },
-          refetchQueries: ['MediaPage'],
-        }),
-      );
-      this.notifications.success('Image supprimée');
-    } catch {
-      // Déjà notifié par le client Apollo (ex. : une carte l'utilise depuis le chargement de la liste).
-    } finally {
-      this.removing.set(false);
-      this.deleting.set(undefined);
+    // shortcut: une requête deleteMedia par image (16 au plus, la page affichée) ; une mutation
+    // groupée côté API si la sélection doit un jour couvrir plusieurs pages.
+    const results = await Promise.allSettled(medias.map((media) => this.deleteMedia(media.id)));
+    await this.mediasQuery.refetch().catch(() => undefined);
+    this.removing.set(false);
+    this.closeConfirm();
+    // Seules les images tentées quittent la sélection : une suppression à l'unité garde les autres.
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      for (const media of medias) next.delete(media.id);
+      return next;
+    });
+
+    const deleted = results.filter((result) => result.status === 'fulfilled').length;
+    if (deleted) {
+      this.notifications.success(deleted > 1 ? `${deleted} images supprimées` : 'Image supprimée');
     }
+    // Session expirée : le client Apollo renvoie déjà vers la page de connexion.
+    const refusals = results.flatMap((result, i) =>
+      result.status === 'rejected' && !isUnauthenticated(result.reason)
+        ? [{ media: medias[i], ...describeError(result.reason, 'DeleteMedia') }]
+        : [],
+    );
+    if (refusals.length === 1) {
+      this.notifications.error('Image non supprimée', refusals[0].message, refusals[0].details);
+    } else if (refusals.length) {
+      this.notifications.error(
+        `${refusals.length} images non supprimées`,
+        refusals[0].message,
+        refusals.map(({ media, message }) => `${this.label(media)} : ${message}`).join('\n'),
+      );
+    }
+  }
+
+  private deleteMedia(id: string) {
+    return firstValueFrom(
+      this.apollo.mutate({
+        mutation: DeleteMediaDocument,
+        variables: { id },
+        // Les refus sont résumés en une seule notification par confirmRemove.
+        context: { silent: true },
+        update: (cache) => {
+          cache.evict({ id: cache.identify({ __typename: 'Media', id }) });
+          cache.gc();
+        },
+      }),
+    );
   }
 }

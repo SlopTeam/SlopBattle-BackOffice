@@ -192,9 +192,25 @@ label.btn {
 }
 
 .tile {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-md);
+
+  &.is-selected {
+    border-color: var(--color-brand-strong);
+    box-shadow: 0 0 0 1px var(--color-brand-strong);
+  }
+
+  // [type] : plus spécifique que le style commun des cases à cocher, plus bas
+  &__check[type='checkbox'] {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+  }
 
   &__image img {
     display: block;
@@ -321,12 +337,77 @@ label.btn {
   }
 }
 
-.pager {
+.images-pager {
+  display: block;
+  margin-top: 16px;
+}
+
+// Sélection multiple : barre en tête du panneau, cases dans la liste et sur les tuiles
+.bulk-bar {
+  // reste visible en haut de l'écran pendant qu'on coche les images du bas de la page
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-white);
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 16px;
-  margin-top: 16px;
-  color: var(--color-gray-700);
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-gray-100);
   font-size: 14px;
+
+  .btn {
+    height: 32px;
+    margin-left: auto;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  &__count {
+    color: var(--color-gray-600);
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-gray-700);
+  cursor: pointer;
+
+  &:has(:disabled) {
+    color: var(--color-gray-400);
+    cursor: not-allowed;
+  }
+}
+
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-brand-strong);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.select {
+  width: 28px;
+}
+
+tbody tr.is-selected {
+  background: var(--color-brand-soft);
+}
+
+// Sous 900 px, la barre du haut du shell (56 px, collante) couvre le haut de l'écran.
+@media (max-width: 900px) {
+  .bulk-bar {
+    top: 56px;
+  }
+
+  .panel {
+    scroll-margin-top: 56px;
+  }
 }
