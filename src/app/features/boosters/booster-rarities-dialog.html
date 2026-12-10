@@ -8,7 +8,7 @@
 
   <div class="body" [attr.aria-busy]="loading()">
     <p class="hint">
-      Coche les raretés du booster et règle leur drop rate (pourcentage de 0,001 à 1, obligatoire).
+      Coche les raretés du booster et règle leur drop rate (pourcentage de 0,1 à 100, obligatoire).
     </p>
 
     @if (options().length) {
@@ -28,7 +28,7 @@
                 type="number"
                 [min]="minRate"
                 [max]="maxRate"
-                step="0.001"
+                step="0.1"
                 inputmode="decimal"
                 placeholder="—"
                 [value]="rateOf(rarity.id)"

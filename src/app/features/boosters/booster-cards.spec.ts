@@ -9,11 +9,11 @@ import { BoosterCardsPage, fromApiRate, toApiRate } from './booster-cards';
 
 describe('drop rate conversion', () => {
   it('converts a percentage to the integer stored by the API and back', () => {
-    expect(toApiRate(0.001)).toBe(1);
-    expect(toApiRate(0.5)).toBe(500);
-    expect(toApiRate(1)).toBe(1000);
-    expect(fromApiRate(1)).toBe(0.001);
-    expect(fromApiRate(1000)).toBe(1);
+    expect(toApiRate(0.1)).toBe(1);
+    expect(toApiRate(50)).toBe(500);
+    expect(toApiRate(100)).toBe(1000);
+    expect(fromApiRate(1)).toBe(0.1);
+    expect(fromApiRate(1000)).toBe(100);
   });
 
   it('maps an unset drop rate (null) to 0 and back', () => {
