@@ -45,6 +45,9 @@ describe('CardsPage (API mockée)', () => {
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.open = true;
     };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
   });
 
   beforeEach(async () => {
@@ -127,13 +130,11 @@ describe('CardsPage (API mockée)', () => {
     type(query<HTMLInputElement>('#card-title'), 'Tung Tung Sahur');
     const gallery = buttonByText('Galerie');
     gallery.click();
-    fixture.detectChanges();
-    expect(gallery.getAttribute('aria-expanded')).toBe('true');
-    await settle(() => host.querySelectorAll('.gallery__item').length > 0);
+    await settle(() => host.querySelectorAll('app-media-picker-dialog .item').length > 0);
 
-    query<HTMLButtonElement>('.gallery__item').click();
+    query<HTMLButtonElement>('app-media-picker-dialog .item').click();
     fixture.detectChanges();
-    expect(host.querySelector('.gallery')).toBeNull();
+    expect(host.querySelector('app-media-picker-dialog')).toBeNull();
     expect(host.querySelector('.preview img')?.getAttribute('src')).toMatch(
       /^data:image\/png;base64,/,
     );
@@ -148,6 +149,24 @@ describe('CardsPage (API mockée)', () => {
           !!row.querySelector('img[src^="data:image/png;base64,"]'),
       ),
     );
+  });
+
+  it('closes the gallery without changing the image', async () => {
+    query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
+    await settle(() => !!host.querySelector('#card-title'));
+    await settle(() => !!host.querySelector('.preview img'));
+    const before = query<HTMLImageElement>('.preview img').getAttribute('src');
+
+    const gallery = buttonByText('Galerie');
+    gallery.click();
+    await settle(() => !!host.querySelector('app-media-picker-dialog dialog'));
+    query<HTMLButtonElement>('app-media-picker-dialog button[aria-label="Fermer"]').click();
+    fixture.detectChanges();
+
+    expect(host.querySelector('app-media-picker-dialog')).toBeNull();
+    expect(host.querySelector('app-card-form-dialog')).not.toBeNull();
+    expect(query<HTMLImageElement>('.preview img').getAttribute('src')).toBe(before);
+    expect(document.activeElement).toBe(gallery);
   });
 
   it('changes the rarity of a card from the form', async () => {

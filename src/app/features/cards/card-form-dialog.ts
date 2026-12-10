@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,18 +17,20 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
   CreateCardDocument,
-  MediaGalleryDocument,
   UpdateCardDocument,
   UploadMediaDocument,
   type CardFormOptionsQuery,
   type CardItemFragment,
   type CreateCardInput,
-  type MediaGalleryQuery,
 } from '../../core/graphql/generated/graphql';
 import { IMAGE_TYPES, imageFileError, readAsBase64 } from '../../core/media';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { toRarityOptions } from '../../core/rarity';
 import { Icon } from '../../shared/icon/icon';
+import {
+  MediaPickerDialog,
+  type MediaPickerItem,
+} from '../../shared/media-picker/media-picker-dialog';
 
 export const TITLE_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 500;
@@ -37,12 +38,11 @@ export const DESCRIPTION_MAX_LENGTH = 500;
 type Option = { id: string; name: string };
 /** Image affichée : mediaId vaut null tant que la carte garde son image actuelle. */
 type CardImage = { url: string; mediaId: string | null };
-type GalleryItem = MediaGalleryQuery['medias'][number];
 
 /** Formulaire de création (card = null) ou d'édition d'une carte, dans un <dialog> natif. */
 @Component({
   selector: 'app-card-form-dialog',
-  imports: [ReactiveFormsModule, DatePipe, Icon],
+  imports: [ReactiveFormsModule, Icon, MediaPickerDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './card-form-dialog.html',
   styleUrl: './card-form-dialog.scss',
@@ -87,10 +87,7 @@ export class CardFormDialog {
   protected readonly imageBroken = signal(false);
   protected readonly uploading = signal(false);
   protected readonly imageError = signal('');
-  protected readonly galleryOpen = signal(false);
-  protected readonly galleryLoading = signal(false);
-  protected readonly gallery = signal<GalleryItem[]>([]);
-  protected readonly pickedMediaId = computed(() => this.values().image?.mediaId ?? null);
+  protected readonly pickerOpen = signal(false);
 
   protected readonly preview = computed(() => {
     const values = this.values();
@@ -178,34 +175,19 @@ export class CardFormDialog {
     }
   }
 
-  /** Ouvre la galerie des images déjà déposées ; la liste est relue à chaque ouverture. */
-  protected async toggleGallery(): Promise<void> {
-    if (this.galleryOpen()) {
-      this.galleryOpen.set(false);
-      return;
-    }
-    this.galleryOpen.set(true);
-    this.galleryLoading.set(true);
-    try {
-      const result = await firstValueFrom(
-        this.apollo.query({ query: MediaGalleryDocument, fetchPolicy: 'network-only' }),
-      );
-      this.gallery.set(result.data?.medias ?? []);
-    } catch {
-      // Déjà notifié par le client Apollo : la galerie reste vide.
-    } finally {
-      this.galleryLoading.set(false);
-    }
-  }
-
   /** Réutilise une image déjà déposée, sans nouvel envoi. */
-  protected pickFromGallery(media: GalleryItem): void {
+  protected pickFromGallery(media: MediaPickerItem): void {
     this.imageError.set('');
     this.imageBroken.set(false);
     this.fileInput().nativeElement.value = ''; // le fichier choisi avant n'est plus celui de la carte
     this.form.controls.image.setValue({ url: media.url, mediaId: media.id });
     this.form.controls.image.markAsDirty();
-    this.galleryOpen.set(false);
+    this.closePicker();
+  }
+
+  /** La galerie a déjà fermé son <dialog> : le focus peut revenir au bouton qui l'a ouverte. */
+  protected closePicker(): void {
+    this.pickerOpen.set(false);
     this.galleryButton().nativeElement.focus();
   }
 
