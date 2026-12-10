@@ -26,30 +26,18 @@ import {
   type CreateCardInput,
   type MediaGalleryQuery,
 } from '../../core/graphql/generated/graphql';
+import { IMAGE_TYPES, imageFileError, readAsBase64 } from '../../core/media';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { toRarityOptions } from '../../core/rarity';
 import { Icon } from '../../shared/icon/icon';
 
 export const TITLE_MAX_LENGTH = 80;
 export const DESCRIPTION_MAX_LENGTH = 500;
-/** Mêmes limites que l'API (uploadMedia) : vérifiées ici pour répondre sans attendre. */
-export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-export const IMAGE_MAX_SIZE = 2 * 1024 * 1024;
 
 type Option = { id: string; name: string };
 /** Image affichée : mediaId vaut null tant que la carte garde son image actuelle. */
 type CardImage = { url: string; mediaId: string | null };
 type GalleryItem = MediaGalleryQuery['medias'][number];
-
-/** Contenu du fichier en base64, sans le préfixe `data:<type>;base64,`. */
-function readAsBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
 
 /** Formulaire de création (card = null) ou d'édition d'une carte, dans un <dialog> natif. */
 @Component({
@@ -167,16 +155,9 @@ export class CardFormDialog {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
 
-    if (!IMAGE_TYPES.includes(file.type)) {
-      this.imageError.set('Format accepté : PNG, JPEG ou WebP.');
-      return;
-    }
-    if (file.size > IMAGE_MAX_SIZE) {
-      this.imageError.set("L'image doit faire au plus 2 Mo.");
-      return;
-    }
+    this.imageError.set(imageFileError(file));
+    if (this.imageError()) return;
 
-    this.imageError.set('');
     this.uploading.set(true);
     try {
       const result = await firstValueFrom(

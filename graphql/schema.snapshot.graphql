@@ -178,6 +178,8 @@ input LoginInput {
 }
 
 type Media {
+  """Number of cards using this image"""
+  cardCount: Int!
   createdAt: DateTime!
   id: ID!
   mimeType: String!
@@ -198,6 +200,9 @@ type Mutation {
   createCardType(input: CreateCardTypeInput!): CardTypeEntity!
   createCategory(input: CreateCategoryInput!): CategoryEntity!
   createRarity(input: CreateRarityInput!): RarityEntity!
+
+  """Deletes an image and its file; refused while a card uses it"""
+  deleteMedia(id: ID!): Boolean!
   deleteMyAccount: Boolean!
   login(input: LoginInput!): AuthPayload!
   register(input: RegisterInput!): AuthPayload!

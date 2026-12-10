@@ -1,0 +1,158 @@
+<header class="page-head">
+  <div>
+    <h1>Images</h1>
+    <p class="subtitle">
+      @if (loading()) {
+        Chargement des images…
+      } @else {
+        {{ total() }} image{{ total() > 1 ? 's' : '' }} · PNG, JPEG ou WebP, 2 Mo maximum
+      }
+    </p>
+  </div>
+  <div class="head-actions">
+    <div class="view-toggle" role="group" aria-label="Affichage">
+      <button
+        type="button"
+        class="icon-btn"
+        title="Liste"
+        aria-label="Vue liste"
+        [attr.aria-pressed]="view() === 'list'"
+        (click)="view.set('list')"
+      >
+        <app-icon name="list" [size]="18" />
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        title="Grille"
+        aria-label="Vue grille"
+        [attr.aria-pressed]="view() === 'grid'"
+        (click)="view.set('grid')"
+      >
+        <app-icon name="grid" [size]="18" />
+      </button>
+    </div>
+    <label class="btn btn--primary" [class.is-disabled]="uploading()">
+      <input
+        class="visually-hidden"
+        type="file"
+        [attr.accept]="imageTypes"
+        [disabled]="uploading()"
+        (change)="onFileSelected($event)"
+      />
+      <app-icon name="plus" [size]="16" />
+      {{ uploading() ? 'Envoi…' : 'Ajouter une image' }}
+    </label>
+  </div>
+</header>
+
+<section class="panel" aria-label="Liste des images" [attr.aria-busy]="loading()">
+  @if (medias()?.length && view() === 'grid') {
+    <ul class="grid">
+      @for (media of medias(); track media.id) {
+        <li class="tile">
+          <a class="tile__image" [href]="media.url" target="_blank" rel="noopener">
+            <img [src]="media.url" alt="" loading="lazy" />
+            <span class="visually-hidden">Ouvrir l'image</span>
+          </a>
+          <div class="tile__meta">
+            <span>
+              <span class="nowrap">{{ media.createdAt | date: 'd MMM y, HH:mm' }}</span>
+              <span class="tile__count" [class.muted]="!media.cardCount">{{
+                cardLabel(media.cardCount)
+              }}</span>
+            </span>
+            <button
+              type="button"
+              class="icon-btn icon-btn--danger"
+              [attr.aria-label]="
+                'Supprimer l\'image du ' + (media.createdAt | date: 'd MMM y, HH:mm')
+              "
+              [disabled]="media.cardCount > 0"
+              [title]="deleteTitle(media.cardCount)"
+              (click)="deleting.set(media)"
+            >
+              <app-icon name="trash" [size]="18" />
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (medias()?.length) {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Image</th>
+            <th scope="col">Déposée le</th>
+            <th scope="col">Cartes</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (media of medias(); track media.id) {
+            <tr>
+              <td>
+                <a [href]="media.url" target="_blank" rel="noopener">
+                  <img class="thumb" [src]="media.url" alt="" loading="lazy" />
+                  <span class="visually-hidden">Ouvrir l'image</span>
+                </a>
+              </td>
+              <td class="nowrap">{{ media.createdAt | date: 'd MMM y, HH:mm' }}</td>
+              <td [class.muted]="!media.cardCount">{{ cardLabel(media.cardCount) }}</td>
+              <td>
+                <span class="actions">
+                  <button
+                    type="button"
+                    class="icon-btn icon-btn--danger"
+                    [attr.aria-label]="
+                      'Supprimer l\'image du ' + (media.createdAt | date: 'd MMM y, HH:mm')
+                    "
+                    [disabled]="media.cardCount > 0"
+                    [title]="deleteTitle(media.cardCount)"
+                    (click)="deleting.set(media)"
+                  >
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (loading()) {
+    <ul class="skeleton" aria-hidden="true">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <li></li>
+      }
+    </ul>
+  } @else if (failed()) {
+    <div class="empty">
+      <p>Impossible de charger les images.</p>
+      <button type="button" class="btn btn--secondary" (click)="retry()">
+        <app-icon name="refresh" [size]="16" />
+        Réessayer
+      </button>
+    </div>
+  } @else {
+    <div class="empty">
+      <p>Aucune image déposée pour l'instant.</p>
+    </div>
+  }
+</section>
+
+@if (deleting(); as media) {
+  <app-confirm-dialog
+    heading="Supprimer cette image ?"
+    [message]="
+      'L\'image déposée le ' +
+      (media.createdAt | date: 'd MMM y, HH:mm') +
+      ' et son fichier seront supprimés. Cette action est définitive.'
+    "
+    confirmLabel="Supprimer"
+    [busy]="removing()"
+    (confirmed)="confirmRemove()"
+    (cancelled)="deleting.set(undefined)"
+  />
+}

@@ -90,6 +90,7 @@ function resetStore(): void {
   boosterRarities = structuredClone(INITIAL_BOOSTER_RARITIES);
   nextBoosterRarityId = boosterRarities.length + 1;
   medias.clear();
+  nextMediaId = 1;
 }
 
 const typedBoosterCard = (link: MockBoosterCard) =>
@@ -138,6 +139,7 @@ function findBooster(id: unknown): MockBooster {
 }
 /** Images « envoyées » : gardées en data URL, l'API les servirait sous /media. */
 const medias = new Map<string, { url: string; createdAt: string }>();
+let nextMediaId = 1;
 
 function findRarity(id: unknown): RarityItemFragment {
   const rarity = rarities.find((r) => r.id === String(id));
@@ -373,7 +375,7 @@ const RESOLVERS: Record<string, Resolver> = {
   },
   UploadMedia: (variables) => {
     const { data, mimeType } = variables['input'] as UploadMediaInput;
-    const id = String(medias.size + 1);
+    const id = String(nextMediaId++);
     const media = { url: `data:${mimeType};base64,${data}`, createdAt: new Date().toISOString() };
     medias.set(id, media);
     return { uploadMedia: typed('Media', { id, url: media.url }) };
@@ -381,6 +383,24 @@ const RESOLVERS: Record<string, Resolver> = {
   MediaGallery: () => ({
     medias: [...medias].reverse().map(([id, media]) => typed('Media', { id, ...media })),
   }),
+  MediaList: () => ({
+    medias: [...medias].reverse().map(([id, media]) =>
+      typed('Media', {
+        id,
+        ...media,
+        cardCount: cards.filter((c) => c.imageUrl === media.url).length,
+      }),
+    ),
+  }),
+  DeleteMedia: (variables) => {
+    const url = findMedia(variables['id']);
+    const used = cards.filter((c) => c.imageUrl === url);
+    if (used.length) {
+      throw new MockError(`Image utilisée par : ${used.map((c) => c.title).join(', ')}.`);
+    }
+    medias.delete(String(variables['id']));
+    return { deleteMedia: true };
+  },
   RaritiesList: () => ({ rarities: rarities.map((r) => typed('RarityEntity', r)) }),
   CreateRarity: (variables) => {
     const input = variables['input'] as CreateRarityInput;

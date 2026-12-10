@@ -40,6 +40,8 @@ const ICONS = {
     '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
   construction:
     '<rect x="2" y="7" width="20" height="8" rx="1"/><path d="m6 7 4 8m4-8 4 8M6 15v5m12-5v5"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;
