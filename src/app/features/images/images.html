@@ -7,7 +7,7 @@
       } @else {
         {{ total() }} image{{ total() > 1 ? 's' : ''
         }}{{ hasFilters() ? ' trouvée' + (total() > 1 ? 's' : '') : '' }}
-        · PNG, JPEG ou WebP, 2 Mo maximum
+        · PNG, JPEG ou WebP, 10 Mo maximum, cadrées avant l'envoi
       }
     </p>
   </div>
@@ -36,6 +36,7 @@
     </div>
     <label class="btn btn--primary" [class.is-disabled]="uploading()">
       <input
+        #fileInput
         class="visually-hidden"
         type="file"
         [attr.accept]="imageTypes"
@@ -214,4 +215,8 @@
     (confirmed)="confirmRemove()"
     (cancelled)="deleting.set(undefined)"
   />
+}
+
+@if (cropping(); as file) {
+  <app-image-crop-dialog [file]="file" (cropped)="onCropped($event)" (closed)="closeCrop()" />
 }

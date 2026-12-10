@@ -1,0 +1,129 @@
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--color-gray-100);
+
+  h2 {
+    font-size: 18px;
+  }
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-gray-500);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-gray-100);
+    color: var(--color-gray-900);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.body {
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+// Même rapport que la zone de travail (600 × 380) : les pointeurs tombent au bon endroit à toute taille.
+.stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 600 / 380;
+  border-radius: var(--radius-md);
+  background: var(--color-gray-900);
+  cursor: grab;
+  touch-action: none; // le pincement zoome l'image, pas la page
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.help {
+  margin-top: 8px;
+  color: var(--color-gray-600);
+  font-size: 13px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+.control {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+
+  input {
+    width: 100%;
+    accent-color: var(--color-brand-strong);
+  }
+
+  &__label {
+    font-weight: 500;
+  }
+
+  &__value {
+    min-width: 44px;
+    color: var(--color-gray-600);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+.tools {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 4px;
+
+  .btn {
+    margin-left: auto;
+  }
+}
+
+.empty {
+  padding: 40px 0;
+  color: var(--color-gray-600);
+  text-align: center;
+}
+
+.error {
+  margin-right: auto;
+  color: var(--color-danger-text);
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+}

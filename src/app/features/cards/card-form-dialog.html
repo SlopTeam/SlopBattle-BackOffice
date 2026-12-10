@@ -77,7 +77,7 @@
             } @else if (imageBroken()) {
               <span class="field__warning">L'image ne se charge pas, choisis-en une autre.</span>
             } @else {
-              <span>PNG, JPEG ou WebP, 2 Mo maximum.</span>
+              <span>PNG, JPEG ou WebP, 10 Mo maximum, à cadrer avant l'envoi.</span>
             }
           </p>
         </div>
@@ -163,6 +163,10 @@
       </button>
     </footer>
   </form>
+
+  @if (cropping(); as file) {
+    <app-image-crop-dialog [file]="file" (cropped)="onCropped($event)" (closed)="closeCrop()" />
+  }
 
   @if (pickerOpen()) {
     <app-media-picker-dialog

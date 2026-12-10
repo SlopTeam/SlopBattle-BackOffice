@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   effect,
@@ -23,10 +24,11 @@ import {
   type CardItemFragment,
   type CreateCardInput,
 } from '../../core/graphql/generated/graphql';
-import { IMAGE_TYPES, imageFileError, uploadInput } from '../../core/media';
+import { IMAGE_TYPES, imageFileError, sourceFileError, uploadInput } from '../../core/media';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { toRarityOptions } from '../../core/rarity';
 import { Icon } from '../../shared/icon/icon';
+import { ImageCropDialog } from '../../shared/image-crop/image-crop-dialog';
 import {
   MediaPickerDialog,
   type MediaPickerItem,
@@ -42,7 +44,7 @@ type CardImage = { url: string; mediaId: string | null };
 /** Formulaire de création (card = null) ou d'édition d'une carte, dans un <dialog> natif. */
 @Component({
   selector: 'app-card-form-dialog',
-  imports: [ReactiveFormsModule, Icon, MediaPickerDialog],
+  imports: [ReactiveFormsModule, Icon, ImageCropDialog, MediaPickerDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './card-form-dialog.html',
   styleUrl: './card-form-dialog.scss',
@@ -88,6 +90,9 @@ export class CardFormDialog {
   protected readonly uploading = signal(false);
   protected readonly imageError = signal('');
   protected readonly pickerOpen = signal(false);
+  /** Fichier en cours de cadrage : l'éditeur est ouvert tant qu'il y en a un. */
+  protected readonly cropping = signal<File | undefined>(undefined);
+  private readonly injector = inject(Injector);
 
   protected readonly preview = computed(() => {
     const values = this.values();
@@ -147,11 +152,26 @@ export class CardFormDialog {
     control.markAsDirty();
   }
 
-  /** Envoie l'image choisie dès la sélection ; la carte ne reçoit que son mediaId à l'enregistrement. */
-  protected async onFileSelected(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
+  /** Ouvre l'éditeur de cadrage sur le fichier choisi ; rien n'est envoyé avant « Valider ». */
+  protected onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // l'éditeur garde le fichier ; le même peut être rechoisi après Annuler
     if (!file) return;
 
+    this.imageError.set(sourceFileError(file));
+    if (!this.imageError()) this.cropping.set(file);
+  }
+
+  /** L'éditeur a déjà fermé son <dialog> : le focus revient au champ qui l'a ouvert. */
+  protected closeCrop(): void {
+    this.cropping.set(undefined);
+    this.fileInput().nativeElement.focus();
+  }
+
+  /** Envoie l'image cadrée ; la carte ne reçoit que son mediaId à l'enregistrement. */
+  protected async onCropped(file: File): Promise<void> {
+    this.closeCrop();
     this.imageError.set(imageFileError(file));
     if (this.imageError()) return;
 
@@ -172,14 +192,24 @@ export class CardFormDialog {
       // Déjà notifié par le client Apollo : l'image actuelle reste en place.
     } finally {
       this.uploading.set(false);
+      this.refocusAfterUpload();
     }
+  }
+
+  /** Désactivé pendant l'envoi, le champ a perdu le focus : il le retrouve, sauf si l'admin est passé ailleurs. */
+  private refocusAfterUpload(): void {
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) this.fileInput().nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Réutilise une image déjà déposée, sans nouvel envoi. */
   protected pickFromGallery(media: MediaPickerItem): void {
     this.imageError.set('');
     this.imageBroken.set(false);
-    this.fileInput().nativeElement.value = ''; // le fichier choisi avant n'est plus celui de la carte
     this.form.controls.image.setValue({ url: media.url, mediaId: media.id });
     this.form.controls.image.markAsDirty();
     this.closePicker();

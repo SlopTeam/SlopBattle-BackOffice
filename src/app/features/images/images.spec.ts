@@ -6,6 +6,7 @@ import { UpdateCardDocument, UploadMediaDocument } from '../../core/graphql/gene
 import { MOCK_CARDS } from '../../core/graphql/mock/fixtures';
 import { createMockLink } from '../../core/graphql/mock/mock.link';
 import { NotificationService } from '../../core/notifications/notification.service';
+import { useImageCropStubs } from '../../shared/image-crop/image-crop.testing';
 import { ImagesPage } from './images';
 
 const PNG = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'skibidi.png', {
@@ -13,6 +14,7 @@ const PNG = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'skibidi.png', 
 });
 
 describe('ImagesPage (API mockée)', () => {
+  const crop = useImageCropStubs();
   let fixture: ComponentFixture<ImagesPage>;
   let host: HTMLElement;
 
@@ -30,10 +32,24 @@ describe('ImagesPage (API mockée)', () => {
     );
   }
 
-  function upload(file: File): void {
-    const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
-    Object.defineProperty(input, 'files', { value: [file], configurable: true });
-    input.dispatchEvent(new Event('change'));
+  const fileInput = () => host.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const editor = () => host.querySelector('app-image-crop-dialog');
+  const editorButton = (text: string) =>
+    [...editor()!.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+
+  /** Choisit un fichier avec « Ajouter une image » (files est en lecture seule). */
+  function pick(file: File): void {
+    Object.defineProperty(fileInput(), 'files', { value: [file], configurable: true });
+    fileInput().dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  /** Choisit un fichier, puis valide le cadrage proposé par l'éditeur. */
+  async function upload(file: File): Promise<void> {
+    pick(file);
+    await settle(() => !!editor() && !editorButton('Valider').disabled);
+    editorButton('Valider').click();
+    await settle(() => !editor());
   }
 
   /** Dépose des images directement dans l'API mockée (ids dans l'ordre donné), puis relit la page. */
@@ -77,6 +93,9 @@ describe('ImagesPage (API mockée)', () => {
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
       this.open = true;
     };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
   });
 
   beforeEach(async () => {
@@ -90,7 +109,7 @@ describe('ImagesPage (API mockée)', () => {
 
   it('adds an image with its file name, then lists it', async () => {
     const success = vi.spyOn(TestBed.inject(NotificationService), 'success');
-    upload(PNG);
+    await upload(PNG);
     await settle(() => rows().length === 1);
     expect(rows()[0].querySelector('img')!.src).toMatch(/^data:image\/png;base64,/);
     expect(names()).toEqual(['skibidi.png']);
@@ -99,14 +118,40 @@ describe('ImagesPage (API mockée)', () => {
 
   it('refuses a file the API would reject, without sending it', async () => {
     const error = vi.spyOn(TestBed.inject(NotificationService), 'error');
-    upload(new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
+    pick(new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
     expect(error).toHaveBeenCalledWith('Image refusée', 'Format accepté : PNG, JPEG ou WebP.');
-    fixture.detectChanges();
+    pick(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' }));
+    expect(error).toHaveBeenCalledWith(
+      'Image refusée',
+      "L'image d'origine doit faire au plus 10 Mo.",
+    );
+    expect(editor()).toBeNull();
     expect(rows().length).toBe(0);
   });
 
+  it('frames a photo over 2 Mo before sending it at 618 × 400', async () => {
+    await upload(new File([new Uint8Array(8 * 1024 * 1024)], 'photo.png', { type: 'image/png' }));
+    await settle(() => rows().length === 1);
+    expect(crop.exported).toEqual([{ width: 618, height: 400, type: 'image/png' }]);
+    expect(names()).toEqual(['photo.png']);
+  });
+
+  it('sends nothing when the editor is cancelled, and gives the focus back', async () => {
+    pick(PNG);
+    await settle(() => !!editor());
+    editorButton('Annuler').click();
+    fixture.detectChanges();
+    expect(editor()).toBeNull();
+    expect(document.activeElement).toBe(fileInput());
+
+    await TestBed.inject(Apollo).client.refetchQueries({ include: ['MediaPage'] });
+    fixture.detectChanges();
+    expect(rows().length).toBe(0);
+    expect(crop.exported).toEqual([]);
+  });
+
   it('deletes an unused image after confirmation', async () => {
-    upload(PNG);
+    await upload(PNG);
     await settle(() => rows().length === 1);
     await deleteFirst('skibidi.png');
     await settle(() => rows().length === 0);
@@ -115,7 +160,7 @@ describe('ImagesPage (API mockée)', () => {
   // La liste n'est pas relue après le lien carte → image : le bouton reste actif et c'est l'API qui refuse.
   it('keeps an image a card uses', async () => {
     const success = vi.spyOn(TestBed.inject(NotificationService), 'success');
-    upload(PNG);
+    await upload(PNG);
     await settle(() => rows().length === 1);
     await firstValueFrom(
       TestBed.inject(Apollo).mutate({
@@ -131,7 +176,7 @@ describe('ImagesPage (API mockée)', () => {
   });
 
   it('shows how many cards use each image', async () => {
-    upload(PNG);
+    await upload(PNG);
     await settle(() => rows().length === 1);
     expect(rows()[0].textContent).toContain('Aucune carte');
 
@@ -149,7 +194,7 @@ describe('ImagesPage (API mockée)', () => {
   });
 
   it('switches between list (default) and grid', async () => {
-    upload(PNG);
+    await upload(PNG);
     await settle(() => rows().length === 1);
     expect(host.querySelector('[aria-label="Vue liste"]')!.getAttribute('aria-pressed')).toBe(
       'true',

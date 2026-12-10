@@ -5,6 +5,16 @@ import type { UploadMediaInput } from './graphql/generated/graphql';
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const IMAGE_MAX_SIZE = 2 * 1024 * 1024;
 
+/** Fichier choisi avant recadrage (photo de téléphone) : seule l'image produite doit tenir dans les 2 Mo. */
+export const SOURCE_MAX_SIZE = 10 * 1024 * 1024;
+
+/** Raison du refus d'un fichier à recadrer, ou '' s'il peut ouvrir l'éditeur. */
+export function sourceFileError(file: File): string {
+  if (!IMAGE_TYPES.includes(file.type)) return 'Format accepté : PNG, JPEG ou WebP.';
+  if (file.size > SOURCE_MAX_SIZE) return "L'image d'origine doit faire au plus 10 Mo.";
+  return '';
+}
+
 /** Raison du refus d'un fichier, ou '' s'il respecte les limites de l'API. */
 export function imageFileError(file: File): string {
   if (!IMAGE_TYPES.includes(file.type)) return 'Format accepté : PNG, JPEG ou WebP.';

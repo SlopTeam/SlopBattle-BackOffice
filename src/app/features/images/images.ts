@@ -2,12 +2,16 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   LOCALE_ID,
+  afterNextRender,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -27,11 +31,13 @@ import {
   MEDIA_SEARCH_DEBOUNCE_MS,
   imageFileError,
   mediaLabel,
+  sourceFileError,
   uploadInput,
 } from '../../core/media';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { ConfirmDialog } from '../../shared/dialog/confirm-dialog';
 import { Icon } from '../../shared/icon/icon';
+import { ImageCropDialog } from '../../shared/image-crop/image-crop-dialog';
 
 type MediaPageResult = MediaPageQuery['mediasPage'];
 type MediaItem = MediaPageResult['items'][number];
@@ -42,7 +48,7 @@ type MediaItem = MediaPageResult['items'][number];
  */
 @Component({
   selector: 'app-images-page',
-  imports: [DatePipe, ReactiveFormsModule, Icon, ConfirmDialog],
+  imports: [DatePipe, ReactiveFormsModule, Icon, ConfirmDialog, ImageCropDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './images.html',
   styleUrl: './images.scss',
@@ -110,8 +116,13 @@ export class ImagesPage {
   protected readonly imageTypes = IMAGE_TYPES.join(',');
   protected readonly view = signal<'list' | 'grid'>('list');
   protected readonly uploading = signal(false);
+  /** Fichier en cours de cadrage : l'éditeur est ouvert tant qu'il y en a un. */
+  protected readonly cropping = signal<File | undefined>(undefined);
   protected readonly deleting = signal<MediaItem | undefined>(undefined);
   protected readonly removing = signal(false);
+
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly injector = inject(Injector);
 
   constructor() {
     effect(() => {
@@ -150,12 +161,26 @@ export class ImagesPage {
     this.mediasQuery.refetch().catch(() => undefined);
   }
 
-  protected async onFileSelected(event: Event): Promise<void> {
+  /** Ouvre l'éditeur de cadrage sur le fichier choisi ; rien n'est envoyé avant « Valider ». */
+  protected onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    input.value = ''; // permet de renvoyer le même fichier
+    input.value = ''; // permet de rechoisir le même fichier
     if (!file) return;
 
+    const error = sourceFileError(file);
+    if (error) this.notifications.error('Image refusée', error);
+    else this.cropping.set(file);
+  }
+
+  /** L'éditeur a déjà fermé son <dialog> : le focus revient au bouton « Ajouter une image ». */
+  protected closeCrop(): void {
+    this.cropping.set(undefined);
+    this.fileInput().nativeElement.focus();
+  }
+
+  protected async onCropped(file: File): Promise<void> {
+    this.closeCrop();
     const error = imageFileError(file);
     if (error) {
       this.notifications.error('Image refusée', error);
@@ -176,7 +201,18 @@ export class ImagesPage {
       // Déjà notifié par le client Apollo.
     } finally {
       this.uploading.set(false);
+      this.refocusAfterUpload();
     }
+  }
+
+  /** Désactivé pendant l'envoi, le champ a perdu le focus : il le retrouve, sauf si l'admin est passé ailleurs. */
+  private refocusAfterUpload(): void {
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) this.fileInput().nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected async confirmRemove(): Promise<void> {
