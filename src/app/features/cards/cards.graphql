@@ -63,11 +63,3 @@ mutation UploadMedia($input: UploadMediaInput!) {
     url
   }
 }
-
-query MediaGallery {
-  medias {
-    id
-    url
-    createdAt
-  }
-}

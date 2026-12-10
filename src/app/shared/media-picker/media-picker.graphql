@@ -1,0 +1,7 @@
+query MediaGallery {
+  medias {
+    id
+    url
+    createdAt
+  }
+}

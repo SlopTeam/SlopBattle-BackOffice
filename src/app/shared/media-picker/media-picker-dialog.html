@@ -1,0 +1,42 @@
+<dialog #dialog class="dialog" aria-labelledby="media-picker-title" (cancel)="onCancel($event)">
+  <header class="head">
+    <h2 id="media-picker-title">Choisir une image</h2>
+    <button type="button" class="icon-btn" aria-label="Fermer" (click)="close()">
+      <app-icon name="close" [size]="18" />
+    </button>
+  </header>
+
+  <div class="body" [attr.aria-busy]="!medias() && !failed()">
+    @if (medias(); as medias) {
+      @if (medias.length) {
+        <ul class="grid">
+          @for (media of medias; track media.id) {
+            <li>
+              <button
+                type="button"
+                class="item"
+                [attr.aria-pressed]="media.url === selectedUrl()"
+                [attr.aria-label]="'Image déposée le ' + (media.createdAt | date: 'd MMM y, HH:mm')"
+                (click)="pick(media)"
+              >
+                <img [src]="media.url" alt="" loading="lazy" />
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">Aucune image déposée pour l'instant.</p>
+      }
+    } @else if (failed()) {
+      <div class="empty">
+        <p>Impossible de charger les images.</p>
+        <button type="button" class="btn btn--secondary" (click)="retry()">
+          <app-icon name="refresh" [size]="16" />
+          Réessayer
+        </button>
+      </div>
+    } @else {
+      <p class="empty">Chargement des images…</p>
+    }
+  </div>
+</dialog>
