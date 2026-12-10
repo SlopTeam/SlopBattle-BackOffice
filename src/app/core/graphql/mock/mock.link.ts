@@ -79,6 +79,9 @@ const INITIAL_BOOSTER_RARITIES: MockBoosterRarity[] = [
 let boosterRarities: MockBoosterRarity[] = structuredClone(INITIAL_BOOSTER_RARITIES);
 let nextBoosterRarityId = boosterRarities.length + 1;
 
+/** Numéro du dernier lien créé : seul lui lit et modifie le store. */
+let lastLink = 0;
+
 /** Remet le store dans son état de départ (le module est partagé entre les tests d'un même worker). */
 function resetStore(): void {
   cards = structuredClone(MOCK_CARDS);
@@ -470,10 +473,14 @@ const RESOLVERS: Record<string, Resolver> = {
  */
 export function createMockLink(): ApolloLink {
   resetStore();
+  const link = ++lastLink;
   return new ApolloLink(
     (operation) =>
       new Observable((observer) => {
         const timer = setTimeout(() => {
+          // Une opération encore en route à la fin d'un test ne touche pas le store remis à zéro pour le
+          // suivant ; elle reste sans réponse (compléter sans valeur fait lever une erreur à Apollo).
+          if (link !== lastLink) return;
           const resolve = RESOLVERS[operation.operationName ?? ''];
           try {
             if (!resolve) {
