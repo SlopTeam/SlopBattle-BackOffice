@@ -6,6 +6,29 @@
     </button>
   </header>
 
+  <div class="toolbar">
+    <div class="search">
+      <app-icon name="search" [size]="16" />
+      <label for="media-picker-search" class="visually-hidden">Rechercher une image</label>
+      <!-- Le focus arrive ici à l'ouverture : on tape directement ce qu'on cherche. -->
+      <input
+        id="media-picker-search"
+        type="search"
+        placeholder="Nom ou carte…"
+        autocomplete="off"
+        autofocus
+        [formControl]="search"
+      />
+    </div>
+    <label class="sort">
+      <span class="visually-hidden">Trier</span>
+      <select [formControl]="sort">
+        <option value="NEWEST">Plus récentes d'abord</option>
+        <option value="OLDEST">Plus anciennes d'abord</option>
+      </select>
+    </label>
+  </div>
+
   <div class="body" [attr.aria-busy]="!medias() && !failed()">
     @if (medias(); as medias) {
       @if (medias.length) {
@@ -16,14 +39,32 @@
                 type="button"
                 class="item"
                 [attr.aria-pressed]="media.url === selectedUrl()"
-                [attr.aria-label]="'Image déposée le ' + (media.createdAt | date: 'd MMM y, HH:mm')"
+                [attr.aria-label]="'Choisir ' + label(media)"
+                [title]="media.name ?? ''"
                 (click)="pick(media)"
               >
                 <img [src]="media.url" alt="" loading="lazy" />
               </button>
+              @if (media.name) {
+                <span class="name" aria-hidden="true">{{ media.name }}</span>
+              }
             </li>
           }
         </ul>
+        @if (hasMore()) {
+          <div class="more">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              [disabled]="loadingMore()"
+              (click)="loadMore()"
+            >
+              {{ loadingMore() ? 'Chargement…' : 'Charger plus' }}
+            </button>
+          </div>
+        }
+      } @else if (searchTerm()) {
+        <p class="empty">Aucune image ne correspond à « {{ searchTerm() }} ».</p>
       } @else {
         <p class="empty">Aucune image déposée pour l'instant.</p>
       }

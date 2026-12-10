@@ -184,10 +184,44 @@ type Media {
   id: ID!
   mimeType: String!
 
+  """
+  Original file name, shown and searched in the back-office; null for images uploaded before it was kept
+  """
+  name: String
+
   """Size in bytes"""
   size: Int!
   updatedAt: DateTime!
   url: String!
+}
+
+input MediaFilterInput {
+  """
+  Case-insensitive substring of the image name or of the title of a card using it
+  """
+  search: String
+
+  """true: only images no card uses"""
+  unused: Boolean
+}
+
+enum MediaSort {
+  NEWEST
+  OLDEST
+}
+
+type MediasPage {
+  items: [Media!]!
+
+  """1-based"""
+  page: Int!
+
+  """At least 1, even when there is no image"""
+  pageCount: Int!
+  pageSize: Int!
+
+  """Images matching the filter, all pages"""
+  total: Int!
 }
 
 type Mutation {
@@ -252,8 +286,11 @@ type Query {
   category(id: ID!): CategoryEntity!
   me: CurrentUserModel!
 
-  """Every uploaded image, newest first (back-office gallery)"""
-  medias: [Media!]!
+  """Every uploaded image, newest first"""
+  medias: [Media!]! @deprecated(reason: "Loads every image at once: use mediasPage (search, filter, sort, pages)")
+
+  """One page of uploaded images; pageSize is clamped to 1..100"""
+  mediasPage(filter: MediaFilterInput, page: Int! = 1, pageSize: Int! = 20, sort: MediaSort! = NEWEST): MediasPage!
   myCardCollection(filter: CardsFilterInput): CardCollection!
   myProfile: UserProfileModel!
   rarities: [RarityEntity!]!
@@ -337,6 +374,9 @@ input UploadMediaInput {
 
   """image/png, image/jpeg or image/webp"""
   mimeType: String!
+
+  """Original file name, kept to find the image again"""
+  name: String
 }
 
 type UserCardsEntity {

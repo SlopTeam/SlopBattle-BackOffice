@@ -26,15 +26,19 @@ describe('MediaPickerDialog (API mockée)', () => {
   }
 
   /** Dépose une image dans l'API mockée et renvoie son URL. */
-  async function upload(byte: number): Promise<string> {
+  async function upload(byte: number, name?: string): Promise<string> {
     const result = await firstValueFrom(
       TestBed.inject(Apollo).mutate({
         mutation: UploadMediaDocument,
-        variables: { input: { data: btoa(String.fromCharCode(byte)), mimeType: 'image/png' } },
+        variables: {
+          input: { data: btoa(String.fromCharCode(byte)), mimeType: 'image/png', name },
+        },
       }),
     );
     return result.data!.uploadMedia.url;
   }
+
+  const labels = () => [...items()].map((b) => b.getAttribute('aria-label'));
 
   function open(selectedUrl: string | null = null): void {
     fixture = TestBed.createComponent(MediaPickerDialog);
@@ -96,5 +100,69 @@ describe('MediaPickerDialog (API mockée)', () => {
     expect(escape.defaultPrevented).toBe(true);
     expect(closed).toBe(2);
     expect(picked).toEqual([]);
+  });
+
+  it('names each image after its file, or its upload date when it has none', async () => {
+    await upload(1);
+    await upload(2, 'sahur.png');
+    open();
+    await settle(() => items().length === 2);
+
+    expect(labels()[0]).toBe('Choisir « sahur.png »');
+    expect(labels()[1]).toMatch(/^Choisir l'image du /);
+  });
+
+  it('searches while typing and sorts by date', async () => {
+    await upload(1, 'tung.png');
+    await upload(2, 'skibidi.png');
+    open();
+    await settle(() => items().length === 2);
+
+    const search = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'SKIBIDI';
+    search.dispatchEvent(new Event('input'));
+    await settle(() => items().length === 1);
+    expect(labels()).toEqual(['Choisir « skibidi.png »']);
+
+    search.value = 'patapim';
+    search.dispatchEvent(new Event('input'));
+    await settle(() => host.textContent!.includes('Aucune image ne correspond à « patapim ».'));
+
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    const sort = host.querySelector<HTMLSelectElement>('select')!;
+    sort.value = 'OLDEST';
+    sort.dispatchEvent(new Event('change'));
+    await settle(() => labels().join() === 'Choisir « tung.png »,Choisir « skibidi.png »');
+  });
+
+  it('loads the next page under the first one', async () => {
+    const apollo = TestBed.inject(Apollo);
+    await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        firstValueFrom(
+          apollo.mutate({
+            mutation: UploadMediaDocument,
+            variables: {
+              input: {
+                data: btoa(String.fromCharCode(i)),
+                mimeType: 'image/png',
+                name: `${i}.png`,
+              },
+            },
+          }),
+        ),
+      ),
+    );
+    open();
+    await settle(() => items().length === 24);
+
+    const more = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Charger plus'),
+    )!;
+    more.click();
+    await settle(() => items().length === 25);
+    expect(labels().at(-1)).toBe('Choisir « 0.png »');
+    expect(host.textContent).not.toContain('Charger plus');
   });
 });

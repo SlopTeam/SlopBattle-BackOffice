@@ -131,6 +131,10 @@ describe('CardsPage (API mockée)', () => {
     const gallery = buttonByText('Galerie');
     gallery.click();
     await settle(() => host.querySelectorAll('app-media-picker-dialog .item').length > 0);
+    // the form sent the file name with the upload
+    expect(query('app-media-picker-dialog .item').getAttribute('aria-label')).toBe(
+      'Choisir « glorbo.png »',
+    );
 
     query<HTMLButtonElement>('app-media-picker-dialog .item').click();
     fixture.detectChanges();

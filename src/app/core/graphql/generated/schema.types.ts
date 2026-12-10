@@ -197,10 +197,35 @@ export type Media = {
   createdAt: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
   mimeType: Scalars['String']['output'];
+  /** Original file name, shown and searched in the back-office; null for images uploaded before it was kept */
+  name?: Maybe<Scalars['String']['output']>;
   /** Size in bytes */
   size: Scalars['Int']['output'];
   updatedAt: Scalars['DateTime']['output'];
   url: Scalars['String']['output'];
+};
+
+export type MediaFilterInput = {
+  /** Case-insensitive substring of the image name or of the title of a card using it */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** true: only images no card uses */
+  unused?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export type MediaSort =
+  | 'NEWEST'
+  | 'OLDEST';
+
+export type MediasPage = {
+  __typename?: 'MediasPage';
+  items: Array<Media>;
+  /** 1-based */
+  page: Scalars['Int']['output'];
+  /** At least 1, even when there is no image */
+  pageCount: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  /** Images matching the filter, all pages */
+  total: Scalars['Int']['output'];
 };
 
 export type Mutation = {
@@ -414,8 +439,13 @@ export type Query = {
   categories: Array<CategoryEntity>;
   category: CategoryEntity;
   me: CurrentUserModel;
-  /** Every uploaded image, newest first (back-office gallery) */
+  /**
+   * Every uploaded image, newest first
+   * @deprecated Loads every image at once: use mediasPage (search, filter, sort, pages)
+   */
   medias: Array<Media>;
+  /** One page of uploaded images; pageSize is clamped to 1..100 */
+  mediasPage: MediasPage;
   myCardCollection: CardCollection;
   myProfile: UserProfileModel;
   rarities: Array<RarityEntity>;
@@ -455,6 +485,14 @@ export type QueryCardsPageArgs = {
 
 export type QueryCategoryArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryMediasPageArgs = {
+  filter?: InputMaybe<MediaFilterInput>;
+  page?: Scalars['Int']['input'];
+  pageSize?: Scalars['Int']['input'];
+  sort?: MediaSort;
 };
 
 
@@ -551,6 +589,8 @@ export type UploadMediaInput = {
   data: Scalars['String']['input'];
   /** image/png, image/jpeg or image/webp */
   mimeType: Scalars['String']['input'];
+  /** Original file name, kept to find the image again */
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UserCardsEntity = {
