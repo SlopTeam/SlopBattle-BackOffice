@@ -3,7 +3,7 @@
   <h1>Cartes du booster{{ boosterName() ? ' · ' + boosterName() : '' }}</h1>
   <p class="subtitle">
     Clique sur une carte, ou maintiens le clic et survole-en plusieurs pour les sélectionner d'un
-    coup. Le drop rate est un pourcentage de 0,001 à 1 (vide = non défini, pas d'étoile).
+    coup. Le drop rate est un pourcentage de 0,1 à 100 (vide = non défini, pas d'étoile).
   </p>
 </header>
 
@@ -181,7 +181,7 @@
                 type="number"
                 [min]="minRate"
                 [max]="maxRate"
-                step="0.001"
+                step="0.1"
                 inputmode="decimal"
                 placeholder="—"
                 [value]="rateOf(card.id)"

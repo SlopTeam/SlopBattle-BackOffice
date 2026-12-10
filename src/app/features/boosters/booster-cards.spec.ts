@@ -9,11 +9,11 @@ import { BoosterCardsPage, fromApiRate, toApiRate } from './booster-cards';
 
 describe('drop rate conversion', () => {
   it('converts a percentage to the integer stored by the API and back', () => {
-    expect(toApiRate(0.001)).toBe(1);
-    expect(toApiRate(0.5)).toBe(500);
-    expect(toApiRate(1)).toBe(1000);
-    expect(fromApiRate(1)).toBe(0.001);
-    expect(fromApiRate(1000)).toBe(1);
+    expect(toApiRate(0.1)).toBe(1);
+    expect(toApiRate(50)).toBe(500);
+    expect(toApiRate(100)).toBe(1000);
+    expect(fromApiRate(1)).toBe(0.1);
+    expect(fromApiRate(1000)).toBe(100);
   });
 
   it('maps an unset drop rate (null) to 0 and back', () => {
@@ -84,7 +84,7 @@ describe('BoosterCardsPage (API mockée)', () => {
   it('shows every card and marks the ones already in the booster', () => {
     expect(tiles().length).toBe(MOCK_CARDS.length);
     expect(selected().length).toBe(2);
-    expect(rateInput('Tralalero Tralala').value).toBe('0.5');
+    expect(rateInput('Tralalero Tralala').value).toBe('50');
     expect(rateInput('Tralalero Tralala').disabled).toBe(false);
     expect(rateInput('Frigo Camelo').disabled).toBe(true);
     expect(tile('Tralalero Tralala').querySelector('.tile__badge--check app-icon')).not.toBeNull();
@@ -99,7 +99,7 @@ describe('BoosterCardsPage (API mockée)', () => {
     fixture.detectChanges();
     expect(star('Frigo Camelo')).toBeNull();
 
-    typeRate('Frigo Camelo', '0.2');
+    typeRate('Frigo Camelo', '20');
     expect(star('Frigo Camelo')).not.toBeNull();
 
     typeRate('Frigo Camelo', '');
@@ -245,11 +245,11 @@ describe('BoosterCardsPage (API mockée)', () => {
   });
 
   it('blocks saving on an out-of-range or too precise drop rate, but accepts an empty one', () => {
-    typeRate('Tralalero Tralala', '2');
+    typeRate('Tralalero Tralala', '200');
     expect(rateInput('Tralalero Tralala').getAttribute('aria-invalid')).toBe('true');
     expect(buttonByText('Enregistrer').disabled).toBe(true);
 
-    typeRate('Tralalero Tralala', '0.0005');
+    typeRate('Tralalero Tralala', '0.05');
     expect(buttonByText('Enregistrer').disabled).toBe(true);
 
     typeRate('Tralalero Tralala', '');
@@ -279,16 +279,16 @@ describe('BoosterCardsPage (API mockée)', () => {
     expect(selected().length).toBe(4);
     expect(rateInput('Trippi Troppi').value).toBe('');
 
-    typeRate('Frigo Camelo', '0.012');
-    typeRate('Tralalero Tralala', '0.7');
+    typeRate('Frigo Camelo', '1.2');
+    typeRate('Tralalero Tralala', '70');
     expect(host.querySelector('.savebar__pending')?.textContent).toContain('3 modifications');
 
     buttonByText('Enregistrer').click();
     await settle(() => buttonByText('Enregistrer').disabled && !!success.mock.calls.length);
     expect(success).toHaveBeenCalledWith('Booster mis à jour', expect.stringContaining('4 cartes'));
     expect(selected().length).toBe(4);
-    expect(rateInput('Frigo Camelo').value).toBe('0.012');
-    expect(rateInput('Tralalero Tralala').value).toBe('0.7');
+    expect(rateInput('Frigo Camelo').value).toBe('1.2');
+    expect(rateInput('Tralalero Tralala').value).toBe('70');
     expect(rateInput('Trippi Troppi').value).toBe('');
   });
 

@@ -52,15 +52,15 @@ describe('BoosterRaritiesDialog (API mockée)', () => {
 
   it('checks the rarities already linked, with their percentage', () => {
     expect(checkbox('Mid').checked).toBe(true);
-    expect(rate('Mid').value).toBe('0.7');
+    expect(rate('Mid').value).toBe('70');
     expect(checkbox('Chad').checked).toBe(true);
-    expect(rate('Chad').value).toBe('0.3');
+    expect(rate('Chad').value).toBe('30');
     expect(checkbox('Based').checked).toBe(false);
     expect(rate('Based').disabled).toBe(true);
   });
 
   it('requires a valid percentage for every checked rarity', () => {
-    typeRate('Mid', '2');
+    typeRate('Mid', '200');
     expect(rate('Mid').getAttribute('aria-invalid')).toBe('true');
     expect(save().disabled).toBe(true);
 
@@ -68,7 +68,7 @@ describe('BoosterRaritiesDialog (API mockée)', () => {
     expect(rate('Mid').getAttribute('aria-invalid')).toBe('true');
     expect(save().disabled).toBe(true);
 
-    typeRate('Mid', '0.5');
+    typeRate('Mid', '50');
     expect(save().disabled).toBe(false);
 
     // Cocher une rareté sans pourcentage bloque aussi l'enregistrement.
@@ -84,8 +84,8 @@ describe('BoosterRaritiesDialog (API mockée)', () => {
 
     checkbox('Based').click();
     fixture.detectChanges();
-    typeRate('Based', '0.05');
-    typeRate('Mid', '0.6');
+    typeRate('Based', '5');
+    typeRate('Mid', '60');
     checkbox('Chad').click();
     fixture.detectChanges();
 
