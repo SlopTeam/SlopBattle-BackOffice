@@ -1,0 +1,12 @@
+query MediaList {
+  medias {
+    id
+    url
+    createdAt
+    cardCount
+  }
+}
+
+mutation DeleteMedia($id: ID!) {
+  deleteMedia(id: $id)
+}

@@ -192,6 +192,8 @@ export type LoginInput = {
 
 export type Media = {
   __typename?: 'Media';
+  /** Number of cards using this image */
+  cardCount: Scalars['Int']['output'];
   createdAt: Scalars['DateTime']['output'];
   id: Scalars['ID']['output'];
   mimeType: Scalars['String']['output'];
@@ -212,6 +214,8 @@ export type Mutation = {
   createCardType: CardTypeEntity;
   createCategory: CategoryEntity;
   createRarity: RarityEntity;
+  /** Deletes an image and its file; refused while a card uses it */
+  deleteMedia: Scalars['Boolean']['output'];
   deleteMyAccount: Scalars['Boolean']['output'];
   login: AuthPayload;
   register: AuthPayload;
@@ -278,6 +282,11 @@ export type MutationCreateCategoryArgs = {
 
 export type MutationCreateRarityArgs = {
   input: CreateRarityInput;
+};
+
+
+export type MutationDeleteMediaArgs = {
+  id: Scalars['ID']['input'];
 };
 
 

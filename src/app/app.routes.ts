@@ -35,6 +35,11 @@ export const routes: Routes = [
           import('./features/boosters/booster-cards').then((m) => m.BoosterCardsPage),
       },
       {
+        path: 'images',
+        title: 'Images · Slop Battle BO',
+        loadComponent: () => import('./features/images/images').then((m) => m.ImagesPage),
+      },
+      {
         path: 'rarities',
         title: 'Raretés · Slop Battle BO',
         loadComponent: () => import('./features/rarities/rarities').then((m) => m.RaritiesPage),
