@@ -91,6 +91,10 @@ export class BoosterFormDialog {
         { nonNullable: true, validators: [Validators.required] },
       ),
       isActive: new FormControl(true, { nonNullable: true }),
+      /** Vide = pas de pity sur ce booster. */
+      pityGoal: new FormControl<number | null>(null, {
+        validators: [Validators.min(1), Validators.pattern(/^\d+$/)],
+      }),
     },
     { validators: dateRange },
   );
@@ -114,6 +118,7 @@ export class BoosterFormDialog {
           availableFrom: toLocalInput(booster.availableFrom),
           availableUntil: toLocalInput(booster.availableUntil),
           isActive: booster.isActive,
+          pityGoal: booster.pityGoal ?? null,
         });
       }
       this.dialog().nativeElement.showModal();
@@ -156,6 +161,9 @@ export class BoosterFormDialog {
       availableFrom: new Date(values.availableFrom).toISOString(),
       availableUntil: new Date(values.availableUntil).toISOString(),
       isActive: values.isActive,
+      // null (et pas undefined) pour qu'une modification puisse retirer le pity
+      pityGoal:
+        values.pityGoal == null || String(values.pityGoal) === '' ? null : Number(values.pityGoal),
     };
 
     this.saving.set(true);

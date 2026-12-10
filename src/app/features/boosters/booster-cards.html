@@ -193,6 +193,16 @@
               <span aria-hidden="true">%</span>
             </span>
           </label>
+
+          <label class="tile__banner" [class.tile__banner--disabled]="!isSelected(card.id)">
+            <input
+              type="checkbox"
+              [checked]="isBanner(card.id)"
+              [disabled]="!isSelected(card.id)"
+              (change)="setBanner(card.id, $event)"
+            />
+            <span>Bannière</span>
+          </label>
         </li>
       }
     </ul>

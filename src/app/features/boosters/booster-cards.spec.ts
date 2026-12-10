@@ -292,6 +292,25 @@ describe('BoosterCardsPage (API mockée)', () => {
     expect(rateInput('Trippi Troppi').value).toBe('');
   });
 
+  it('marks a selected card as banner and saves it', async () => {
+    const success = vi.spyOn(TestBed.inject(NotificationService), 'success');
+    const banner = (title: string) =>
+      tile(title).querySelector<HTMLInputElement>('.tile__banner input')!;
+    expect(banner('Frigo Camelo').disabled).toBe(true);
+
+    const box = banner('Tralalero Tralala');
+    expect(box.disabled).toBe(false);
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(host.querySelector('.savebar__pending')?.textContent).toContain('1 modification');
+
+    buttonByText('Enregistrer').click();
+    // Wait for the post-save refetch to finish, or the teardown aborts it.
+    await settle(() => !!success.mock.calls.length && !host.querySelector('.savebar__pending'));
+    expect(banner('Tralalero Tralala').checked).toBe(true);
+  });
+
   it('removes a deselected card on save', async () => {
     pick('Tralalero Tralala').click();
     fixture.detectChanges();

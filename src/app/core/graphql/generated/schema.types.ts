@@ -9,7 +9,6 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: string; output: string; }
 };
 
@@ -47,6 +46,12 @@ export type BoosterCardsEntity = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+export type BoosterDraw = {
+  __typename?: 'BoosterDraw';
+  cards: Array<Card>;
+  seed: Scalars['String']['output'];
+};
+
 export type BoosterEntity = {
   __typename?: 'BoosterEntity';
   availableFrom: Scalars['DateTime']['output'];
@@ -58,6 +63,7 @@ export type BoosterEntity = {
   isActive: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   numberOfCards: Scalars['Int']['output'];
+  pityGoal?: Maybe<Scalars['Int']['output']>;
   price: Scalars['Int']['output'];
   rarities: Array<BoosterRarityEntity>;
   type: Scalars['String']['output'];
@@ -150,6 +156,7 @@ export type CreateBoosterInput = {
   isActive: Scalars['Boolean']['input'];
   name: Scalars['String']['input'];
   numberOfCards: Scalars['Int']['input'];
+  pityGoal?: InputMaybe<Scalars['Int']['input']>;
   price: Scalars['Int']['input'];
   type: Scalars['String']['input'];
 };
@@ -183,6 +190,13 @@ export type CurrentUserModel = {
   __typename?: 'CurrentUserModel';
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
+};
+
+export type DrawOptionsInput = {
+  cardIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  maxed?: InputMaybe<Scalars['Boolean']['input']>;
+  rarityId?: InputMaybe<Scalars['Int']['input']>;
+  seed?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type LoginInput = {
@@ -243,6 +257,7 @@ export type Mutation = {
   deleteMedia: Scalars['Boolean']['output'];
   deleteMyAccount: Scalars['Boolean']['output'];
   login: AuthPayload;
+  openBooster: BoosterDraw;
   register: AuthPayload;
   removeBooster: Scalars['Boolean']['output'];
   removeCard: Scalars['Boolean']['output'];
@@ -317,6 +332,11 @@ export type MutationDeleteMediaArgs = {
 
 export type MutationLoginArgs = {
   input: LoginInput;
+};
+
+
+export type MutationOpenBoosterArgs = {
+  boosterId: Scalars['ID']['input'];
 };
 
 
@@ -428,6 +448,7 @@ export type PublicUserModel = {
 export type Query = {
   __typename?: 'Query';
   adminMe: AdminModel;
+  availableBoosters: Array<BoosterEntity>;
   booster: BoosterEntity;
   boosters: Array<BoosterEntity>;
   card: Card;
@@ -438,6 +459,7 @@ export type Query = {
   cardsPage: CardsPage;
   categories: Array<CategoryEntity>;
   category: CategoryEntity;
+  drawBooster: BoosterDraw;
   me: CurrentUserModel;
   /**
    * Every uploaded image, newest first
@@ -485,6 +507,12 @@ export type QueryCardsPageArgs = {
 
 export type QueryCategoryArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryDrawBoosterArgs = {
+  boosterId: Scalars['ID']['input'];
+  options?: InputMaybe<DrawOptionsInput>;
 };
 
 
@@ -542,6 +570,7 @@ export type UpdateBoosterInput = {
   isActive?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   numberOfCards?: InputMaybe<Scalars['Int']['input']>;
+  pityGoal?: InputMaybe<Scalars['Int']['input']>;
   price?: InputMaybe<Scalars['Int']['input']>;
   type?: InputMaybe<Scalars['String']['input']>;
 };
