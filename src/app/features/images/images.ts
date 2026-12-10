@@ -1,25 +1,48 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  LOCALE_ID,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import {
   DeleteMediaDocument,
-  MediaListDocument,
+  MediaPageDocument,
   UploadMediaDocument,
-  type MediaListQuery,
+  type MediaPageQuery,
+  type MediaPageQueryVariables,
+  type MediaSort,
 } from '../../core/graphql/generated/graphql';
-import { IMAGE_TYPES, imageFileError, readAsBase64 } from '../../core/media';
+import {
+  IMAGE_TYPES,
+  MEDIA_PAGE_SIZE,
+  MEDIA_SEARCH_DEBOUNCE_MS,
+  imageFileError,
+  mediaLabel,
+  uploadInput,
+} from '../../core/media';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { ConfirmDialog } from '../../shared/dialog/confirm-dialog';
 import { Icon } from '../../shared/icon/icon';
 
-type MediaItem = MediaListQuery['medias'][number];
+type MediaPageResult = MediaPageQuery['mediasPage'];
+type MediaItem = MediaPageResult['items'][number];
 
-/** Toutes les images déposées : ajout et suppression (refusée par l'API si une carte l'utilise). */
+/**
+ * Toutes les images déposées, page par page : recherche (nom ou carte), filtre « Non utilisées »,
+ * tri par date, ajout et suppression (refusée par l'API si une carte l'utilise).
+ */
 @Component({
   selector: 'app-images-page',
-  imports: [DatePipe, Icon, ConfirmDialog],
+  imports: [DatePipe, ReactiveFormsModule, Icon, ConfirmDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './images.html',
   styleUrl: './images.scss',
@@ -27,23 +50,84 @@ type MediaItem = MediaListQuery['medias'][number];
 export class ImagesPage {
   private readonly apollo = inject(Apollo);
   private readonly notifications = inject(NotificationService);
+  private readonly locale = inject(LOCALE_ID);
 
-  private readonly mediasQuery = this.apollo.watchQuery({ query: MediaListDocument });
+  protected readonly search = new FormControl('', { nonNullable: true });
+  private readonly searchTerm = toSignal(
+    this.search.valueChanges.pipe(
+      debounceTime(MEDIA_SEARCH_DEBOUNCE_MS),
+      map((value) => value.trim()),
+      distinctUntilChanged(),
+    ),
+    { initialValue: '' },
+  );
+  protected readonly unusedOnly = signal(false);
+  protected readonly sort = new FormControl<MediaSort>('NEWEST', { nonNullable: true });
+  private readonly sortValue = toSignal(this.sort.valueChanges, { initialValue: this.sort.value });
+
+  /** Revient à la première page dès que la recherche, le filtre ou le tri change. */
+  protected readonly page = linkedSignal({
+    source: () => [this.searchTerm(), this.unusedOnly(), this.sortValue()],
+    computation: () => 1,
+  });
+
+  private readonly variables = computed<MediaPageQueryVariables>(() => ({
+    filter: { search: this.searchTerm() || null, unused: this.unusedOnly() || null },
+    page: this.page(),
+    pageSize: MEDIA_PAGE_SIZE,
+    sort: this.sortValue(),
+  }));
+
+  // Une seule requête suivie, dont seules les variables changent ; le cache sert la page tout de
+  // suite, le réseau la met à jour (images ajoutées ou supprimées depuis).
+  private readonly mediasQuery = this.apollo.watchQuery({
+    query: MediaPageDocument,
+    variables: this.variables(),
+    fetchPolicy: 'cache-and-network',
+  });
   private readonly mediasResult = toSignal(this.mediasQuery.valueChanges);
 
-  protected readonly medias = computed(() => {
-    const result = this.mediasResult();
-    return result?.dataState === 'complete' ? result.data.medias : undefined;
+  /** Dernière page reçue : elle reste affichée pendant le chargement de la suivante. */
+  private readonly current = linkedSignal({
+    source: this.mediasResult,
+    computation: (
+      result,
+      previous?: { value: MediaPageResult | undefined },
+    ): MediaPageResult | undefined => {
+      if (result?.dataState === 'complete') return result.data.mediasPage;
+      return result?.error ? undefined : previous?.value;
+    },
   });
-  protected readonly loading = computed(() => !this.medias() && !this.mediasResult()?.error);
-  protected readonly failed = computed(() => !this.medias() && !!this.mediasResult()?.error);
-  protected readonly total = computed(() => this.medias()?.length ?? 0);
+
+  protected readonly medias = computed(() => this.current()?.items);
+  protected readonly loading = computed(() => !this.current() && !this.mediasResult()?.error);
+  protected readonly fetching = computed(() => !!this.mediasResult()?.loading);
+  protected readonly failed = computed(() => !this.current() && !!this.mediasResult()?.error);
+  protected readonly total = computed(() => this.current()?.total ?? 0);
+  protected readonly pageCount = computed(() => this.current()?.pageCount ?? 1);
+  protected readonly hasFilters = computed(() => this.searchTerm() !== '' || this.unusedOnly());
 
   protected readonly imageTypes = IMAGE_TYPES.join(',');
   protected readonly view = signal<'list' | 'grid'>('list');
   protected readonly uploading = signal(false);
   protected readonly deleting = signal<MediaItem | undefined>(undefined);
   protected readonly removing = signal(false);
+
+  constructor() {
+    effect(() => {
+      // Erreur déjà notifiée par le client Apollo et affichée par la page.
+      this.mediasQuery.setVariables(this.variables()).catch(() => undefined);
+    });
+    // Après une suppression, la dernière page peut avoir disparu : on affiche celle d'avant.
+    effect(() => {
+      const pageCount = this.current()?.pageCount;
+      if (pageCount && this.page() > pageCount) this.page.set(pageCount);
+    });
+  }
+
+  protected label(media: MediaItem): string {
+    return mediaLabel(media, this.locale);
+  }
 
   protected cardLabel(count: number): string {
     return count ? `${count} carte${count > 1 ? 's' : ''}` : 'Aucune carte';
@@ -53,8 +137,17 @@ export class ImagesPage {
     return count ? `Utilisée par ${this.cardLabel(count)} : suppression impossible` : 'Supprimer';
   }
 
+  protected toggleUnused(): void {
+    this.unusedOnly.update((unused) => !unused);
+  }
+
+  protected resetFilters(): void {
+    this.search.setValue('');
+    this.unusedOnly.set(false);
+  }
+
   protected retry(): void {
-    void this.mediasQuery.refetch();
+    this.mediasQuery.refetch().catch(() => undefined);
   }
 
   protected async onFileSelected(event: Event): Promise<void> {
@@ -74,8 +167,8 @@ export class ImagesPage {
       await firstValueFrom(
         this.apollo.mutate({
           mutation: UploadMediaDocument,
-          variables: { input: { data: await readAsBase64(file), mimeType: file.type } },
-          refetchQueries: ['MediaList'],
+          variables: { input: await uploadInput(file) },
+          refetchQueries: ['MediaPage'],
         }),
       );
       this.notifications.success('Image ajoutée', `« ${file.name} » a été déposée.`);
@@ -100,7 +193,7 @@ export class ImagesPage {
             cache.evict({ id: cache.identify({ __typename: 'Media', id: media.id }) });
             cache.gc();
           },
-          refetchQueries: ['MediaList'],
+          refetchQueries: ['MediaPage'],
         }),
       );
       this.notifications.success('Image supprimée');

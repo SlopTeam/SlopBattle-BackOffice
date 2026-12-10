@@ -1,7 +1,12 @@
-query MediaGallery {
-  medias {
-    id
-    url
-    createdAt
+query MediaPicker($filter: MediaFilterInput, $page: Int!, $pageSize: Int!, $sort: MediaSort!) {
+  mediasPage(filter: $filter, page: $page, pageSize: $pageSize, sort: $sort) {
+    items {
+      id
+      name
+      url
+      createdAt
+    }
+    page
+    pageCount
   }
 }

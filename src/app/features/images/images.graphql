@@ -1,9 +1,15 @@
-query MediaList {
-  medias {
-    id
-    url
-    createdAt
-    cardCount
+query MediaPage($filter: MediaFilterInput, $page: Int!, $pageSize: Int!, $sort: MediaSort!) {
+  mediasPage(filter: $filter, page: $page, pageSize: $pageSize, sort: $sort) {
+    items {
+      id
+      name
+      url
+      createdAt
+      cardCount
+    }
+    total
+    page
+    pageCount
   }
 }
 

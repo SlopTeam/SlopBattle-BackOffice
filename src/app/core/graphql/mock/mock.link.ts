@@ -9,6 +9,8 @@ import type {
   CreateBoosterInput,
   CreateCardInput,
   CreateRarityInput,
+  MediaFilterInput,
+  MediaSort,
   RarityItemFragment,
   UpdateBoosterCardInput,
   UpdateBoosterInput,
@@ -138,8 +140,39 @@ function findBooster(id: unknown): MockBooster {
   return booster;
 }
 /** Images « envoyées » : gardées en data URL, l'API les servirait sous /media. */
-const medias = new Map<string, { url: string; createdAt: string }>();
+const medias = new Map<string, { url: string; name: string | null; createdAt: string }>();
 let nextMediaId = 1;
+
+/** mediasPage comme l'API : recherche sur le nom ou le titre d'une carte, filtre, tri, pages. */
+function mediasPage(variables: Record<string, unknown>) {
+  const filter = (variables['filter'] ?? {}) as MediaFilterInput;
+  const search = filter.search?.trim().toLowerCase();
+  const pageSize = Math.min(Math.max(Number(variables['pageSize'] ?? 20), 1), 100);
+  const page = Math.max(Number(variables['page'] ?? 1), 1);
+  const all = [...medias]
+    .map(([id, media]) => {
+      const used = cards.filter((c) => c.imageUrl === media.url);
+      return { id, ...media, used };
+    })
+    .filter(
+      ({ name, used }) =>
+        (!search ||
+          name?.toLowerCase().includes(search) ||
+          used.some((c) => c.title.toLowerCase().includes(search))) &&
+        (!filter.unused || used.length === 0),
+    );
+  // ids croissants = ordre de dépôt
+  if ((variables['sort'] as MediaSort | undefined) !== 'OLDEST') all.reverse();
+  return typed('MediasPage', {
+    items: all
+      .slice((page - 1) * pageSize, page * pageSize)
+      .map(({ used, ...media }) => typed('Media', { ...media, cardCount: used.length })),
+    total: all.length,
+    page,
+    pageSize,
+    pageCount: Math.max(1, Math.ceil(all.length / pageSize)),
+  });
+}
 
 function findRarity(id: unknown): RarityItemFragment {
   const rarity = rarities.find((r) => r.id === String(id));
@@ -374,24 +407,18 @@ const RESOLVERS: Record<string, Resolver> = {
     return { removeCardFromBooster: true };
   },
   UploadMedia: (variables) => {
-    const { data, mimeType } = variables['input'] as UploadMediaInput;
+    const { data, mimeType, name } = variables['input'] as UploadMediaInput;
     const id = String(nextMediaId++);
-    const media = { url: `data:${mimeType};base64,${data}`, createdAt: new Date().toISOString() };
+    const media = {
+      url: `data:${mimeType};base64,${data}`,
+      name: name?.trim() || null,
+      createdAt: new Date().toISOString(),
+    };
     medias.set(id, media);
     return { uploadMedia: typed('Media', { id, url: media.url }) };
   },
-  MediaGallery: () => ({
-    medias: [...medias].reverse().map(([id, media]) => typed('Media', { id, ...media })),
-  }),
-  MediaList: () => ({
-    medias: [...medias].reverse().map(([id, media]) =>
-      typed('Media', {
-        id,
-        ...media,
-        cardCount: cards.filter((c) => c.imageUrl === media.url).length,
-      }),
-    ),
-  }),
+  MediaPage: (variables) => ({ mediasPage: mediasPage(variables) }),
+  MediaPicker: (variables) => ({ mediasPage: mediasPage(variables) }),
   DeleteMedia: (variables) => {
     const url = findMedia(variables['id']);
     const used = cards.filter((c) => c.imageUrl === url);

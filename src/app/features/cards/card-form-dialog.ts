@@ -23,7 +23,7 @@ import {
   type CardItemFragment,
   type CreateCardInput,
 } from '../../core/graphql/generated/graphql';
-import { IMAGE_TYPES, imageFileError, readAsBase64 } from '../../core/media';
+import { IMAGE_TYPES, imageFileError, uploadInput } from '../../core/media';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { toRarityOptions } from '../../core/rarity';
 import { Icon } from '../../shared/icon/icon';
@@ -160,7 +160,7 @@ export class CardFormDialog {
       const result = await firstValueFrom(
         this.apollo.mutate({
           mutation: UploadMediaDocument,
-          variables: { input: { data: await readAsBase64(file), mimeType: file.type } },
+          variables: { input: await uploadInput(file) },
         }),
       );
       const media = result.data?.uploadMedia;
