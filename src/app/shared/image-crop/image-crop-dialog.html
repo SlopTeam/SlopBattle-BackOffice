@@ -1,0 +1,117 @@
+<dialog #dialog class="dialog" aria-labelledby="image-crop-title" (cancel)="onCancel($event)">
+  <header class="head">
+    <h2 id="image-crop-title">Cadrer l'image</h2>
+    <button type="button" class="icon-btn" aria-label="Fermer" (click)="close()">
+      <app-icon name="close" [size]="18" />
+    </button>
+  </header>
+
+  <div class="body" [attr.aria-busy]="status() === 'loading'">
+    @if (status() === 'unreadable') {
+      <p class="empty" role="alert">Impossible de lire cette image. Choisis un autre fichier.</p>
+    } @else {
+      <canvas
+        #stage
+        class="stage"
+        [class.is-dragging]="dragging()"
+        [attr.width]="stageSize.width * density"
+        [attr.height]="stageSize.height * density"
+        tabindex="0"
+        autofocus
+        role="application"
+        aria-label="Image à cadrer"
+        aria-describedby="image-crop-help"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerUp($event)"
+        (wheel)="onWheel($event)"
+        (keydown)="onKeydown($event)"
+      ></canvas>
+      <p id="image-crop-help" class="help">
+        Glisse l'image pour la déplacer, molette ou pincement pour zoomer. Au clavier : flèches pour
+        déplacer, + et − pour zoomer.
+      </p>
+
+      <div class="controls">
+        <div class="control">
+          <label class="control__label" for="image-crop-zoom">Zoom</label>
+          <input
+            id="image-crop-zoom"
+            type="range"
+            min="1"
+            [max]="maxZoom"
+            step="0.01"
+            [value]="crop().zoom"
+            [attr.aria-valuetext]="zoomLabel()"
+            [disabled]="status() !== 'ready'"
+            (input)="setZoom($event)"
+          />
+          <span class="control__value" aria-hidden="true">{{ zoomLabel() }}</span>
+        </div>
+
+        <div class="control">
+          <label class="control__label" for="image-crop-tilt">Inclinaison</label>
+          <input
+            id="image-crop-tilt"
+            type="range"
+            [min]="-maxTilt"
+            [max]="maxTilt"
+            step="1"
+            [value]="crop().tilt"
+            [attr.aria-valuetext]="crop().tilt + ' degrés'"
+            [disabled]="status() !== 'ready'"
+            (input)="setTilt($event)"
+          />
+          <span class="control__value" aria-hidden="true">{{ crop().tilt }}°</span>
+        </div>
+
+        <div class="tools">
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Pivoter de 90° vers la gauche"
+            title="Pivoter de 90° vers la gauche"
+            [disabled]="status() !== 'ready'"
+            (click)="rotate(-1)"
+          >
+            <app-icon name="rotateLeft" [size]="18" />
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Pivoter de 90° vers la droite"
+            title="Pivoter de 90° vers la droite"
+            [disabled]="status() !== 'ready'"
+            (click)="rotate(1)"
+          >
+            <app-icon name="rotateRight" [size]="18" />
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="status() !== 'ready'"
+            (click)="reset()"
+          >
+            Réinitialiser
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <footer class="dialog__actions">
+    @if (exportFailed()) {
+      <p class="error" role="alert">Impossible de produire l'image, réessaie.</p>
+    }
+    <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="status() !== 'ready' || exporting()"
+      (click)="validate()"
+    >
+      Valider
+    </button>
+  </footer>
+</dialog>

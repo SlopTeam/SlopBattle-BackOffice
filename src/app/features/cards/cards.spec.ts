@@ -4,9 +4,11 @@ import { provideApollo } from 'apollo-angular';
 import { MOCK_CARDS } from '../../core/graphql/mock/fixtures';
 import { createMockLink } from '../../core/graphql/mock/mock.link';
 import { NotificationService } from '../../core/notifications/notification.service';
+import { useImageCropStubs } from '../../shared/image-crop/image-crop.testing';
 import { CardsPage } from './cards';
 
 describe('CardsPage (API mockée)', () => {
+  const crop = useImageCropStubs();
   let fixture: ComponentFixture<CardsPage>;
   let host: HTMLElement;
 
@@ -35,6 +37,19 @@ describe('CardsPage (API mockée)', () => {
     const input = query<HTMLInputElement>('#card-image');
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
     input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  const editor = () => host.querySelector('app-image-crop-dialog');
+  const editorButton = (text: string) =>
+    [...editor()!.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+
+  /** Choisit un fichier, puis valide le cadrage proposé par l'éditeur. */
+  async function uploadImage(file: File): Promise<void> {
+    pickFile(file);
+    await settle(() => !!editor() && !editorButton('Valider').disabled);
+    editorButton('Valider').click();
+    await settle(() => !editor());
   }
 
   const png = () =>
@@ -92,7 +107,7 @@ describe('CardsPage (API mockée)', () => {
 
     type(query<HTMLInputElement>('#card-title'), 'Glorbo Fruttodrillo');
     expect(host.textContent).toContain('Une image est obligatoire.');
-    pickFile(png());
+    await uploadImage(png());
     await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
     query<HTMLFormElement>('app-card-form-dialog form').dispatchEvent(new Event('submit'));
 
@@ -110,17 +125,51 @@ describe('CardsPage (API mockée)', () => {
     fixture.detectChanges();
     expect(host.textContent).toContain('Format accepté : PNG, JPEG ou WebP.');
 
-    pickFile(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
+    pickFile(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }));
     fixture.detectChanges();
-    expect(host.textContent).toContain("L'image doit faire au plus 2 Mo.");
+    expect(host.textContent).toContain("L'image d'origine doit faire au plus 10 Mo.");
+    expect(editor()).toBeNull();
     expect(host.querySelector('.preview img')).toBeNull();
   });
 
+  it('frames the chosen image before sending it, at 618 × 400', async () => {
+    buttonByText('Nouvelle carte').click();
+    await settle(() => !!host.querySelector('#card-image'));
+    // Photo de 3 Mo : acceptée, seule l'image produite doit tenir dans les 2 Mo.
+    pickFile(new File([new Uint8Array(3 * 1024 * 1024)], 'photo.png', { type: 'image/png' }));
+    await settle(() => !!editor() && !editorButton('Valider').disabled);
+    expect(host.querySelector('.preview img')).toBeNull(); // rien d'envoyé avant « Valider »
+
+    editorButton('Valider').click();
+    await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
+    expect(crop.exported).toEqual([{ width: 618, height: 400, type: 'image/png' }]);
+  });
+
+  it('keeps the current image when the editor is cancelled', async () => {
+    query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
+    await settle(() => !!host.querySelector('.preview img'));
+    const before = query<HTMLImageElement>('.preview img').getAttribute('src');
+
+    pickFile(png());
+    await settle(() => !!editor());
+    editor()!
+      .querySelector('dialog')!
+      .dispatchEvent(new Event('cancel', { cancelable: true }));
+    fixture.detectChanges();
+
+    expect(editor()).toBeNull();
+    expect(host.querySelector('app-card-form-dialog')).not.toBeNull();
+    expect(query<HTMLImageElement>('.preview img').getAttribute('src')).toBe(before);
+    expect(document.activeElement).toBe(query('#card-image'));
+    expect(crop.exported).toEqual([]);
+  });
+
+  // Deux formulaires, l'éditeur et la galerie : une dizaine d'allers-retours à l'API mockée (250 ms chacun).
   it('reuses an already uploaded image from the gallery', async () => {
     // A first form uploads an image, then is cancelled: the image stays in the gallery.
     buttonByText('Nouvelle carte').click();
     await settle(() => !!host.querySelector('#card-image'));
-    pickFile(png());
+    await uploadImage(png());
     await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
     buttonByText('Annuler').click();
     await settle(() => !host.querySelector('app-card-form-dialog'));
@@ -153,7 +202,7 @@ describe('CardsPage (API mockée)', () => {
           !!row.querySelector('img[src^="data:image/png;base64,"]'),
       ),
     );
-  });
+  }, 10_000);
 
   it('closes the gallery without changing the image', async () => {
     query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
@@ -199,7 +248,7 @@ describe('CardsPage (API mockée)', () => {
 
     query<HTMLButtonElement>('button[aria-label="Modifier Trippi Troppi"]').click();
     await settle(() => !!host.querySelector('#card-image'));
-    pickFile(png());
+    await uploadImage(png());
     await settle(() => !!host.querySelector('.preview img[src^="data:image/png;base64,"]'));
     query<HTMLFormElement>('app-card-form-dialog form').dispatchEvent(new Event('submit'));
 
