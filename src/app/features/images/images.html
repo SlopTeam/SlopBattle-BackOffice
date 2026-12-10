@@ -80,11 +80,45 @@
   </label>
 </section>
 
-<section class="panel" aria-label="Liste des images" [attr.aria-busy]="fetching()">
+<section #panel class="panel" aria-label="Liste des images" [attr.aria-busy]="fetching()">
+  @if (medias()?.length) {
+    <div class="bulk-bar">
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="allSelected()"
+          [indeterminate]="selected().length > 0 && !allSelected()"
+          [disabled]="!deletable().length"
+          (change)="toggleAll()"
+        />
+        Tout sélectionner
+      </label>
+      <span class="bulk-bar__count" aria-live="polite">
+        @if (selected().length) {
+          {{ selected().length }} sélectionnée{{ selected().length > 1 ? 's' : '' }}
+        }
+      </span>
+      @if (selected().length) {
+        <button type="button" class="btn btn--danger" (click)="askDelete(selected())">
+          <app-icon name="trash" [size]="16" />
+          Supprimer la sélection
+        </button>
+      }
+    </div>
+  }
   @if (medias()?.length && view() === 'grid') {
     <ul class="grid">
       @for (media of medias(); track media.id) {
-        <li class="tile">
+        <li class="tile" [class.is-selected]="isSelected(media)">
+          <input
+            class="tile__check"
+            type="checkbox"
+            [attr.aria-label]="'Sélectionner ' + label(media)"
+            [checked]="isSelected(media)"
+            [disabled]="media.cardCount > 0"
+            [attr.title]="media.cardCount ? deleteTitle(media.cardCount) : null"
+            (change)="toggleSelected(media)"
+          />
           <a class="tile__image" [href]="media.url" target="_blank" rel="noopener">
             <img [src]="media.url" alt="" loading="lazy" />
             <span class="visually-hidden">Ouvrir l'image</span>
@@ -105,7 +139,7 @@
               [attr.aria-label]="'Supprimer ' + label(media)"
               [disabled]="media.cardCount > 0"
               [title]="deleteTitle(media.cardCount)"
-              (click)="deleting.set(media)"
+              (click)="askDelete([media])"
             >
               <app-icon name="trash" [size]="18" />
             </button>
@@ -118,6 +152,7 @@
       <table>
         <thead>
           <tr>
+            <th scope="col" class="select"><span class="visually-hidden">Sélection</span></th>
             <th scope="col">Image</th>
             <th scope="col">Nom</th>
             <th scope="col">Déposée le</th>
@@ -127,7 +162,17 @@
         </thead>
         <tbody>
           @for (media of medias(); track media.id) {
-            <tr>
+            <tr [class.is-selected]="isSelected(media)">
+              <td class="select">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Sélectionner ' + label(media)"
+                  [checked]="isSelected(media)"
+                  [disabled]="media.cardCount > 0"
+                  [attr.title]="media.cardCount ? deleteTitle(media.cardCount) : null"
+                  (change)="toggleSelected(media)"
+                />
+              </td>
               <td>
                 <a [href]="media.url" target="_blank" rel="noopener">
                   <img class="thumb" [src]="media.url" alt="" loading="lazy" />
@@ -145,7 +190,7 @@
                     [attr.aria-label]="'Supprimer ' + label(media)"
                     [disabled]="media.cardCount > 0"
                     [title]="deleteTitle(media.cardCount)"
-                    (click)="deleting.set(media)"
+                    (click)="askDelete([media])"
                   >
                     <app-icon name="trash" [size]="18" />
                   </button>
@@ -185,35 +230,23 @@
 </section>
 
 @if (pageCount() > 1) {
-  <nav class="pager" aria-label="Pages d'images">
-    <button
-      type="button"
-      class="btn btn--secondary"
-      [disabled]="page() <= 1"
-      (click)="page.set(page() - 1)"
-    >
-      Précédente
-    </button>
-    <span aria-live="polite">Page {{ page() }} sur {{ pageCount() }}</span>
-    <button
-      type="button"
-      class="btn btn--secondary"
-      [disabled]="page() >= pageCount()"
-      (click)="page.set(page() + 1)"
-    >
-      Suivante
-    </button>
-  </nav>
+  <app-pager
+    class="images-pager"
+    [(page)]="page"
+    [pageCount]="pageCount()"
+    label="Pages d'images"
+    (pageChange)="showList()"
+  />
 }
 
-@if (deleting(); as media) {
+@if (deleting().length) {
   <app-confirm-dialog
-    heading="Supprimer cette image ?"
-    [message]="'Le fichier de ' + label(media) + ' sera supprimé. Cette action est définitive.'"
+    [heading]="confirmHeading(deleting().length)"
+    [message]="confirmMessage(deleting())"
     confirmLabel="Supprimer"
     [busy]="removing()"
     (confirmed)="confirmRemove()"
-    (cancelled)="deleting.set(undefined)"
+    (cancelled)="closeConfirm()"
   />
 }
 

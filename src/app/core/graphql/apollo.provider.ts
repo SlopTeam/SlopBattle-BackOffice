@@ -1,7 +1,6 @@
 import { inject, type Provider } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApolloLink, InMemoryCache } from '@apollo/client';
-import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
 import { provideApollo } from 'apollo-angular';
@@ -10,6 +9,7 @@ import { environment } from '../../../environments/environment';
 import { TokenStorage } from '../auth/token-storage';
 import { NotificationService } from '../notifications/notification.service';
 import { createMockLink } from './mock/mock.link';
+import { isUnauthenticated } from './unauthenticated';
 
 /**
  * Client Apollo : ajoute le JWT admin, renvoie au login quand l'API le refuse
@@ -32,11 +32,7 @@ export function provideGraphql(): Provider {
       // Le login affiche ses erreurs dans le formulaire (mauvais mot de passe = UNAUTHENTICATED aussi).
       if (operation.operationName === 'AdminLogin') return;
 
-      const isUnauthenticated =
-        (ServerError.is(error) && error.statusCode === 401) ||
-        (CombinedGraphQLErrors.is(error) &&
-          error.errors.some((e) => e.extensions?.['code'] === 'UNAUTHENTICATED'));
-      if (isUnauthenticated) {
+      if (isUnauthenticated(error)) {
         // La page de login affiche déjà « session expirée ».
         tokens.clear();
         void router.navigate(['/login'], { queryParams: { expired: 1 } });
