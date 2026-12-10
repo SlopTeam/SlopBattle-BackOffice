@@ -8,6 +8,7 @@ fragment BoosterItem on BoosterEntity {
   availableFrom
   availableUntil
   isActive
+  pityGoal
   createdAt
   updatedAt
   cards {

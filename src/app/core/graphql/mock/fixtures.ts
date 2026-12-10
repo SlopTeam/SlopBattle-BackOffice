@@ -81,6 +81,7 @@ export const MOCK_BOOSTERS: Omit<BoosterItemFragment, 'cards' | 'rarities'>[] = 
       availableFrom: new Date(Date.UTC(2026, 9, 1)).toISOString(),
       availableUntil: new Date(Date.UTC(2026, 11, 31)).toISOString(),
       isActive,
+      pityGoal: type === 'event' ? 10 : null,
       createdAt,
       updatedAt: createdAt,
     };

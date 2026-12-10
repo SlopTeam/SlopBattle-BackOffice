@@ -127,6 +127,30 @@
         </div>
       </div>
 
+      <div class="field">
+        <label for="booster-pity">Pity (packs avant un booster maxé)</label>
+        <input
+          id="booster-pity"
+          type="number"
+          min="1"
+          step="1"
+          formControlName="pityGoal"
+          placeholder="Aucun"
+          [attr.aria-invalid]="showError('pityGoal')"
+          aria-describedby="booster-pity-hint"
+        />
+        <p class="field__hint" id="booster-pity-hint">
+          @if (showError('pityGoal')) {
+            <span class="field__error"
+              >Un nombre entier d'au moins 1, ou vide pour aucun pity.</span
+            >
+          } @else {
+            Après ce nombre de packs ouverts, le suivant est maxé : pas de carte sous Chad et une
+            carte bannière garantie. Vide = pas de pity.
+          }
+        </p>
+      </div>
+
       <label class="switch">
         <input type="checkbox" formControlName="isActive" />
         <span>Booster actif (visible par les joueurs)</span>

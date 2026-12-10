@@ -84,6 +84,12 @@ describe('BoostersPage (API mockée)', () => {
     type(query<HTMLInputElement>('#booster-price'), '300');
     type(query<HTMLInputElement>('#booster-cards'), '6');
     type(query<HTMLInputElement>('#booster-image'), 'https://cdn.example.com/booster.png');
+    type(query<HTMLInputElement>('#booster-pity'), '0');
+    submit();
+    fixture.detectChanges();
+    expect(host.textContent).toContain("Un nombre entier d'au moins 1");
+
+    type(query<HTMLInputElement>('#booster-pity'), '10');
     submit();
 
     await settle(() => !host.querySelector('app-booster-form-dialog'));

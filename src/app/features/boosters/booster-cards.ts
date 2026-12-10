@@ -99,7 +99,7 @@ export class BoosterCardsPage {
       new Map(
         (this.boosterData()?.booster.cards ?? []).map((link) => [
           link.card.id,
-          { linkId: link.id, dropRate: fromApiRate(link.dropRate) },
+          { linkId: link.id, dropRate: fromApiRate(link.dropRate), isBanner: link.isBanner },
         ]),
       ),
   );
@@ -108,6 +108,9 @@ export class BoosterCardsPage {
   protected readonly selection = linkedSignal<ReadonlyMap<string, number | null>>(() =>
     this.savedSelection(),
   );
+
+  /** Cartes marquées « bannière » (pity), éditées avec la sélection et enregistrées avec elle. */
+  protected readonly banners = linkedSignal<ReadonlySet<string>>(() => this.savedBanners());
 
   private readonly rarityOptions = computed(() => toRarityOptions(this.cardsData()?.rarities));
 
@@ -170,15 +173,18 @@ export class BoosterCardsPage {
   private readonly changes = computed(() => {
     const links = this.links();
     const selection = this.selection();
-    const add: { cardId: string; dropRate: number | null }[] = [];
-    const update: { linkId: string; dropRate: number | null }[] = [];
+    const banners = this.banners();
+    const add: { cardId: string; dropRate: number | null; isBanner: boolean }[] = [];
+    const update: { linkId: string; dropRate: number | null; isBanner: boolean }[] = [];
     const remove: string[] = [];
 
     for (const [cardId, rate] of selection) {
       if (!isValidRate(rate)) continue;
       const link = links.get(cardId);
-      if (!link) add.push({ cardId, dropRate: rate });
-      else if (link.dropRate !== rate) update.push({ linkId: link.linkId, dropRate: rate });
+      const isBanner = banners.has(cardId);
+      if (!link) add.push({ cardId, dropRate: rate, isBanner });
+      else if (link.dropRate !== rate || link.isBanner !== isBanner)
+        update.push({ linkId: link.linkId, dropRate: rate, isBanner });
     }
     for (const [cardId, link] of links) {
       if (!selection.has(cardId)) remove.push(link.linkId);
@@ -249,6 +255,24 @@ export class BoosterCardsPage {
 
   protected isInvalid(cardId: string): boolean {
     return this.isSelected(cardId) && !isValidRate(this.rateOf(cardId));
+  }
+
+  protected isBanner(cardId: string): boolean {
+    return this.banners().has(cardId);
+  }
+
+  protected setBanner(cardId: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.banners.update((current) => {
+      const next = new Set(current);
+      if (checked) next.add(cardId);
+      else next.delete(cardId);
+      return next;
+    });
+  }
+
+  private savedBanners(): ReadonlySet<string> {
+    return new Set([...this.links()].filter(([, link]) => link.isBanner).map(([cardId]) => cardId));
   }
 
   private savedSelection(): ReadonlyMap<string, number | null> {
@@ -333,6 +357,7 @@ export class BoosterCardsPage {
 
   protected discard(): void {
     this.selection.set(this.savedSelection());
+    this.banners.set(this.savedBanners());
   }
 
   protected retry(): void {
@@ -348,7 +373,7 @@ export class BoosterCardsPage {
     this.saving.set(true);
     try {
       const results = await Promise.allSettled([
-        ...add.map(({ cardId, dropRate }) =>
+        ...add.map(({ cardId, dropRate, isBanner }) =>
           firstValueFrom(
             this.apollo.mutate({
               mutation: AddCardToBoosterDocument,
@@ -357,17 +382,17 @@ export class BoosterCardsPage {
                   boosterId,
                   cardId: Number(cardId),
                   dropRate: toApiRate(dropRate),
-                  isBanner: false,
+                  isBanner,
                 },
               },
             }),
           ),
         ),
-        ...update.map(({ linkId, dropRate }) =>
+        ...update.map(({ linkId, dropRate, isBanner }) =>
           firstValueFrom(
             this.apollo.mutate({
               mutation: UpdateBoosterCardDocument,
-              variables: { id: linkId, input: { dropRate: toApiRate(dropRate) } },
+              variables: { id: linkId, input: { dropRate: toApiRate(dropRate), isBanner } },
             }),
           ),
         ),

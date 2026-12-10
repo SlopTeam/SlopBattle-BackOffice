@@ -281,6 +281,7 @@ const RESOLVERS: Record<string, Resolver> = {
     const now = new Date().toISOString();
     const booster: MockBooster = {
       ...input,
+      pityGoal: input.pityGoal ?? null,
       id: String(nextBoosterId++),
       createdAt: now,
       updatedAt: now,
@@ -293,7 +294,8 @@ const RESOLVERS: Record<string, Resolver> = {
     const current = findBooster(variables['id']);
     const booster: MockBooster = {
       ...current,
-      ...Object.fromEntries(Object.entries(input).filter(([, value]) => value != null)),
+      // null is kept, like the API: it clears an optional field (pityGoal)
+      ...Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)),
       updatedAt: new Date().toISOString(),
     };
     boosters = boosters.map((b) => (b.id === booster.id ? booster : b));

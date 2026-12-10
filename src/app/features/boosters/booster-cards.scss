@@ -303,6 +303,20 @@
       color: var(--color-gray-400);
     }
   }
+
+  &__banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    color: var(--color-gray-700);
+    font-size: 13px;
+    font-weight: 500;
+
+    &--disabled {
+      color: var(--color-gray-400);
+    }
+  }
 }
 
 // Barre d'enregistrement toujours visible en bas d'écran pendant le défilement de la grille.

@@ -39,6 +39,7 @@ type BoosterEntity {
   isActive: Boolean!
   name: String!
   numberOfCards: Int!
+  pityGoal: Int
   price: Int!
   rarities: [BoosterRarityEntity!]!
   type: String!
@@ -131,6 +132,7 @@ input CreateBoosterInput {
   isActive: Boolean!
   name: String!
   numberOfCards: Int!
+  pityGoal: Int
   price: Int!
   type: String!
 }
@@ -324,6 +326,7 @@ input UpdateBoosterInput {
   isActive: Boolean
   name: String
   numberOfCards: Int
+  pityGoal: Int
   price: Int
   type: String
 }
